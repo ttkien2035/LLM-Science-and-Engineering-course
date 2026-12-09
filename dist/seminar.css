@@ -1,0 +1,29 @@
+.lesson-card,.rightcol,.lesson-layout>* { min-width:0 }
+.seminar { color:#303851; overflow-wrap:anywhere }
+.seminar h2 { margin:7px 0 15px; color:#191e38; line-height:1.3; font-size:clamp(22px,2vw,28px) }
+.seminar h3 { margin:24px 0 9px; color:#20253c; font-size:19px; letter-spacing:-.02em }
+.seminar p+p,.seminar a+p { margin-top:12px }
+.seminar section { margin-top:28px; border-top:1px solid #dfe2ed; padding-top:26px }
+.seminar .sourceLine { padding:13px 17px; margin:18px 0; border-left:3px solid #6765cf; background:#f4f5fc; border-radius:0 9px 9px 0 }
+.sourceLine p { font-size:15px; line-height:1.55; margin-top:5px!important }
+.seminar .textlink { font-size:15px }
+.seminar .ico { width:15px; height:15px }
+.seminar .equations,.seminar pre { padding:18px; border-radius:10px; margin:18px 0; background:#202542; color:#f0efff; white-space:pre-wrap; font:17px/1.85 'Cambria Math',Georgia,serif }
+.seminar pre { font:14px/1.6 Consolas,monospace; overflow:auto; white-space:pre }
+.seminar .testbox,.seminar .probability { padding:19px; margin-top:24px; background:#f5f7fc; border:1px solid #e4e6f1; border-radius:12px }
+.seminar .testbox p { margin:9px 0 0 }
+.seminar .probability h3 { margin-top:0 }
+.seminar summary { cursor:pointer; font-weight:650; color:#4c43a3; margin-top:15px }
+.seminar .probability label { display:flex; justify-content:space-between; margin-top:18px; gap:10px; font-weight:600 }
+.probability input { width:100%; accent-color:#504ac3; margin:12px 0 }
+.live-results { display:flex; gap:12px; justify-content:space-between; flex-wrap:wrap; margin:6px 0 12px }
+.live-results span { font-size:14px; display:block; color:#555d7a }
+.live-results b { font-size:22px; font-variant-numeric:tabular-nums }
+.seminar section p+.textlink { display:inline-block; margin-top:12px }
+.rightcol .panel { overflow-wrap:anywhere }
+main:focus { outline:none }
+@media(max-width:760px) {
+ .lesson-card { padding:18px }
+ .seminar .equations { font-size:16px; padding:13px }
+ .seminar .testbox,.seminar .probability { padding:14px }
+}
