@@ -1,73 +1,821 @@
 'use strict';
-const main=document.querySelector('main');
-const lessons=COURSE.flatMap((w,i)=>w.lessons.map(l=>({...l,week:i+1,weekTitle:w.title})));
-const resources=[...new Map(lessons.flatMap(l=>l.resources.map(r=>[r.url,r]))).values()];
-const navs=[['home','Overview','grid'],['road','Curriculum','layers'],['library','Resources','book'],['research','Research','flask'],['progress','Progress','chart']];
-const glyph={grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',layers:'<path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/>',book:'<path d="M3 4h5q3 0 4 2 1-2 4-2h5v15h-5q-3 0-4 2-1-2-4-2H3zM12 6v15"/>',flask:'<path d="M9 3h6m-5 0v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M7 15h10"/>',chart:'<path d="M3 3v18h18M7 17v-4m5 4V8m5 9V5"/>',play:'<path d="m8 5 11 7-11 7z"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',chev:'<path d="m9 5 7 7-7 7"/>',file:'<path d="M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h6"/>',ext:'<path d="M14 3h7v7m0-7L10 14M10 5H4v15h15v-7"/>',check:'<path d="m4 12 5 5L20 6"/>'};
-const ico=k=>'<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+glyph[k]+'</svg>';
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const key='lmse.studio.v1';
-let data={done:{},notes:{},read:{},journal:{},last:1},failed=false;
-try{Object.assign(data,JSON.parse(localStorage.getItem(key)||'{}'))}catch{failed=true}
-for(const k of ['done','notes','read','journal'])if(!data[k]||typeof data[k]!=='object')data[k]={};
-function save(){try{localStorage.setItem(key,JSON.stringify(data))}catch{failed=true;warn()}}
-function warn(){if(failed&&!document.querySelector('.notice'))main.insertAdjacentHTML('afterbegin','<p class="notice">Progress could not be saved. Check the browser storage permissions.</p>')}
-const btn=(hash,title,primary=false)=>'<a class="btn '+(primary?'primary':'')+'" href="#'+hash+'">'+title+'</a>';
-const count=()=>lessons.filter(l=>data.done[l.id]).length;
-const next=()=>lessons.find(l=>l.id===data.last&&!data.done[l.id])||lessons.find(l=>!data.done[l.id])||lessons[31];
-const meter=(n,total)=>'<div class="meter" role="meter" aria-label="Completed sessions" aria-valuemin="0" aria-valuemax="'+total+'" aria-valuenow="'+n+'"><span style="width:'+100*n/total+'%"></span></div>';
-const page=(h,p='')=>'<div class="pagehead"><h1>'+h+'</h1>'+(p?'<p>'+p+'</p>':'')+'</div>';
-const label=n=>String(n).padStart(2,'0');
-const row=l=>'<a class="row" href="#lesson/'+l.id+'"><span class="statusdot '+(data.done[l.id]?'done':'')+'" aria-label="'+(data.done[l.id]?'Completed':'Incomplete')+'"></span><div><small>Session '+label(l.id)+' · 5 hours</small><strong>'+esc(l.title)+'</strong></div><span class="end">'+ico('chev')+'</span></a>';
-function weekHead(w,i){return '<span class="num">'+label(i)+'</span><div><div class="week-title">'+esc(w.title)+'</div><small>Week '+i+' · '+w.lessons.filter(l=>data.done[l.id]).length+'/2 sessions complete</small></div><span class="end">'+ico('chev')+'</span>'}
-function resourceKind(r){return /Video|Replay|OSDI paper and talk/i.test(r.title)?'Video':/Slide|Lecture \d+/i.test(r.title)?'Slide':/HW|assignment|starter code/i.test(r.title)?'Assignment':'Reference'}
-function resource(r){return '<a class="resource" href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer"><span class="mini-ico">'+ico(resourceKind(r)==='Video'?'play':'file')+'</span><span><b>'+esc(r.title)+'</b><small>'+resourceKind(r)+' · '+(r.url.includes('pku-llm.ai/course/25spring/homework')?'Chinese · ':'')+esc(new URL(r.url).hostname.replace(/^www\./,''))+'</small></span><span class="end">'+ico('ext')+'</span></a>'}
-function home(){const l=next();const start=count()||data.last>1?'Resume learning':'Start learning';return '<section class="hero"><canvas id="mesh" aria-hidden="true"></canvas><div class="hero-copy"><div class="eyebrow">LMSE course</div><h1 lang="en">Large Model Science<br>and Engineering</h1><p>Build a Transformer, train a language model, and measure the systems that serve it.</p><div class="actions">'+btn('lesson/'+l.id,ico('play')+' '+start,true)+'<span class="meta">16 weeks · 32 sessions · 160 hours</span></div></div></section><div class="dashboard"><section><div class="section-head"><h2>Course curriculum</h2><a class="textlink" href="#road">View all weeks</a></div>'+COURSE.slice(l.week-1,Math.min(l.week+3,16)).map((w,j)=>'<div class="week"><a class="weeklink" href="#road/'+(l.week+j)+'">'+weekHead(w,l.week+j)+'</a></div>').join('')+'</section><section><div class="section-head"><h2>Study desk</h2></div><div class="panel"><div class="label">Semester progress</div><div class="stats"><span class="big">'+count()+'</span><span class="muted">/ 32 sessions</span></div>'+meter(count(),32)+'<p class="small lead">Session '+l.id+' · '+esc(l.title)+'</p></div><div class="panel"><span class="label">Research</span><h3>Paper reading room</h3><p class="small">Read the original papers, challenge their claims, and design a small reproduction.</p><a class="textlink" href="#research">Explore the papers</a></div></section></div>'}
-function roadmap(id){return page('16-week curriculum','Open a week to explore its labs, reading, and self-checks.')+'<div class="weekgrid">'+COURSE.map((w,i)=>'<div class="week"><details '+(i+1===(id||next().week)?'open':'')+'><summary class="weeklink">'+weekHead(w,i+1)+'</summary>'+w.lessons.map(row).join('')+'</details></div>').join('')+'</div><details class="panel prep"><summary>Environment and datasets</summary><p>You will use Python, PyTorch, Git, and matrix calculus. A CPU is sufficient for small tensor checks. From week 7, use a GPU compatible with Triton and vLLM. Record hardware, drivers, libraries, and seeds. Sample FineWeb-Edu for pretraining and use a small checkpoint with PKU preference data for SFT and DPO.</p></details>'}
-function lesson(l) {
-  const completed=!!data.done[l.id];
-  return `<a class="textlink back" href="#road/${l.week}">Curriculum / Week ${l.week}</a>
-    <div class="pagehead"><span class="label">Session ${label(l.id)} / 32 · 5 hours</span>
-      <h1>${esc(l.title)}</h1><p>${esc(l.weekTitle)}</p>
+
+const main = document.querySelector('main');
+const lessons = SESSIONS.slice().sort((a, b) => a.id - b.id).map(s => {
+  const w = WEEKS.find(x => x.week === s.week);
+  return { ...s, weekTitle: w ? w.title : '', act: w ? w.act : '' };
+});
+
+const navs = [
+  ['home', 'Overview', 'grid'],
+  ['road', 'Curriculum', 'layers'],
+  ['pipeline', 'Practice Pipeline', 'git'],
+  ['frontier', 'Frontier Radar', 'radar'],
+  ['research', 'Research & Critique', 'flask'],
+  ['library', 'Resources', 'book'],
+  ['progress', 'Progress & Backup', 'chart']
+];
+
+const glyph = {
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  layers: '<path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/>',
+  git: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.5 6h7M6 8.5V12c0 2 1.5 3.5 3.5 3.5H12v0M18 8.5V12c0 2-1.5 3.5-3.5 3.5H12"/>',
+  radar: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 3v9l6.4 6.4"/>',
+  book: '<path d="M3 4h5q3 0 4 2 1-2 4-2h5v15h-5q-3 0-4 2-1-2-4-2H3zM12 6v15"/>',
+  flask: '<path d="M9 3h6m-5 0v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M7 15h10"/>',
+  chart: '<path d="M3 3v18h18M7 17v-4m5 4V8m5 9V5"/>',
+  play: '<path d="m8 5 11 7-11 7z"/>',
+  chev: '<path d="m9 5 7 7-7 7"/>',
+  file: '<path d="M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h6"/>',
+  ext: '<path d="M14 3h7v7m0-7L10 14M10 5H4v15h15v-7"/>',
+  check: '<path d="m4 12 5 5L20 6"/>'
+};
+
+const ico = k => '<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (glyph[k] || '') + '</svg>';
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const STORAGE_KEY = 'lmse.studio.v2';
+let data = {
+  done: {},
+  stages: {},
+  notes: {},
+  read: {},
+  reviews: {},
+  dossierNotes: {},
+  customDossiers: [],
+  last: 1
+};
+let failed = false;
+
+try {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) Object.assign(data, JSON.parse(raw));
+} catch {
+  failed = true;
+}
+
+for (const k of ['done', 'stages', 'notes', 'read', 'reviews', 'dossierNotes']) {
+  if (!data[k] || typeof data[k] !== 'object' || Array.isArray(data[k])) data[k] = {};
+}
+if (!Array.isArray(data.customDossiers)) data.customDossiers = [];
+
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch {
+    failed = true;
+    warn();
+  }
+}
+
+function warn() {
+  if (failed && !document.querySelector('.notice')) {
+    main.insertAdjacentHTML('afterbegin', '<p class="notice">Local storage could not be persisted. Check browser storage permissions.</p>');
+  }
+}
+
+const btn = (hash, title, primary = false) => `<a class="btn ${primary ? 'primary' : ''}" href="#${hash}">${title}</a>`;
+const count = () => lessons.filter(l => data.done[l.id]).length;
+const totalStagesDone = () => lessons.reduce((acc, l) => acc + stageDoneCount(l.id), 0);
+const nextSession = () => lessons.find(l => l.id === data.last && !data.done[l.id]) || lessons.find(l => !data.done[l.id]) || lessons[lessons.length - 1];
+const meter = (n, total) => `<div class="meter" role="meter" aria-label="Progress" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${n}"><span style="width:${total ? (100 * n) / total : 0}%"></span></div>`;
+const page = (h, p = '') => `<div class="pagehead"><h1>${h}</h1>${p ? `<p>${p}</p>` : ''}</div>`;
+const label = n => String(n).padStart(2, '0');
+const allDossiers = () => [...FRONTIER_DOSSIERS, ...data.customDossiers];
+
+function pillarBadge(pillarId) {
+  const p = PILLARS.find(x => x.id === pillarId);
+  if (!p) return '';
+  return `<span class="pillar-pill" style="--pcol:${p.color}">${esc(p.code)}</span>`;
+}
+
+function sessionRow(l) {
+  const stCount = stageDoneCount(l.id);
+  const dots = STAGE_DEFS.map(st => `<i class="sdot ${data.stages[l.id] && data.stages[l.id][st.num] ? 'on' : ''}" title="${esc(st.title)}"></i>`).join('');
+  return `<a class="row" href="#lesson/${l.id}">
+    <span class="statusdot ${data.done[l.id] ? 'done' : ''}" aria-label="${data.done[l.id] ? 'Completed' : 'Incomplete'}"></span>
+    <div class="row-body">
+      <small>Session ${label(l.id)} · ${l.hours}h · ${esc(l.evalSuite)} · ${stCount}/7 stages</small>
+      <strong>${esc(l.title)}</strong>
+      <div class="row-meta">
+        <span class="artifact-mini">${esc(l.artifactOut)}</span>
+        <span class="stage-dots" aria-label="${stCount} of 7 stages completed">${dots}</span>
+      </div>
+    </div>
+    <span class="end">${ico('chev')}</span>
+  </a>`;
+}
+
+function weekHead(w) {
+  const doneCount = w.sessions.filter(sid => data.done[sid]).length;
+  const p = PILLARS.find(x => x.id === w.pillar);
+  return `<span class="num" style="--pcol:${p ? p.color : '#5954d6'}">${label(w.week)}</span>
+    <div>
+      <div class="week-top">${pillarBadge(w.pillar)} <span class="act-badge ${w.act.toLowerCase().replace(/\s+/g, '')}">${esc(w.act)}</span></div>
+      <div class="week-title">${esc(w.title)}</div>
+      <small>Week ${w.week} · ${doneCount}/2 sessions · ${esc(w.summary)}</small>
+    </div>
+    <span class="end">${ico('chev')}</span>`;
+}
+
+function home() {
+  const l = nextSession();
+  const start = count() || data.last > 1 ? 'Resume research track' : 'Start Session 01';
+  const reviewedCount = PAPERS.filter(p => data.read[p.id]).length;
+  return `<section class="hero">
+      <canvas id="mesh" aria-hidden="true"></canvas>
+      <div class="hero-copy">
+        <div class="eyebrow">Graduate Master Curriculum · 2 Acts + 1 Bridge</div>
+        <h1 lang="en">Large Model Science<br>and Engineering</h1>
+        <p>From First Principles &amp; ΔW geometry to Triton kernels, GRPO/RLVR, Multi-Turn Agent RL, Frontier Model Autopsies, and Independent Conference Research.</p>
+        <div class="actions">
+          ${btn('lesson/' + l.id, ico('play') + ' ' + start, true)}
+          ${btn('pipeline', ico('git') + ' Practice Pipeline')}
+          <span class="meta">20 weeks · 6 pillars · 40 sessions · ~210 hours</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="dashboard">
+      <section>
+        <div class="section-head">
+          <h2>6-Pillar Master Architecture</h2>
+          <a class="textlink" href="#road">View all 20 weeks</a>
+        </div>
+        <div class="pillar-grid">
+          ${PILLARS.map(p => {
+            const pSessions = lessons.filter(x => x.pillar === p.id);
+            const pDone = pSessions.filter(x => data.done[x.id]).length;
+            return `<a class="pillar-card" href="#road/p${p.id}" style="--pcol:${p.color}">
+              <div class="pillar-top">
+                <span class="pillar-pill" style="--pcol:${p.color}">${esc(p.code)}</span>
+                <small class="muted">${esc(p.weeks)}</small>
+              </div>
+              <h3>${esc(p.title)}</h3>
+              <p class="small">${esc(p.summary)}</p>
+              <div class="pillar-foot">
+                ${meter(pDone, pSessions.length)}
+                <small>${pDone}/${pSessions.length} sessions</small>
+              </div>
+            </a>`;
+          }).join('')}
+        </div>
+      </section>
+
+      <section>
+        <div class="section-head"><h2>Research Desk</h2></div>
+        <div class="panel">
+          <div class="label">Mastery Progress</div>
+          <div class="stats"><span class="big">${count()}</span><span class="muted">/ 40 sessions (${totalStagesDone()}/280 stages)</span></div>
+          ${meter(count(), 40)}
+          <p class="small lead"><strong>Up next:</strong> Session ${label(l.id)} · ${esc(l.title)}</p>
+          <div class="actions">${btn('lesson/' + l.id, 'Open session')}</div>
+        </div>
+
+        <div class="panel">
+          <span class="label">Frontier Radar</span>
+          <h3>Model &amp; Mechanism Autopsies</h3>
+          <p class="small">Dissect DeepSeek-V3, DeepSeek-R1, Qwen3, Gated DeltaNet, Titans/TTT, NSA, and LLaDA — or log live 2026–2027 preprints.</p>
+          <a class="textlink" href="#frontier">Open Frontier Radar (${allDossiers().length} dossiers)</a>
+        </div>
+
+        <div class="panel">
+          <span class="label">Peer Review Workbench</span>
+          <h3>ICLR/NeurIPS Paper Critique</h3>
+          <p class="small">${reviewedCount}/${PAPERS.length} papers audited with structured Claim, Evidence, Weaknesses, and Ablation reviews.</p>
+          <a class="textlink" href="#research">Open Research &amp; Critique</a>
+        </div>
+      </section>
+    </div>`;
+}
+
+let activePillarFilter = 'all';
+
+function roadmap(param) {
+  let openWeek = nextSession().week;
+  if (typeof param === 'string' && param.startsWith('p')) {
+    const pid = Number(param.slice(1));
+    if (pid >= 1 && pid <= 6) activePillarFilter = pid;
+  } else if (Number(param) >= 1 && Number(param) <= 20) {
+    openWeek = Number(param);
+    const w = WEEKS.find(x => x.week === openWeek);
+    if (w) activePillarFilter = 'all';
+  }
+
+  const filterBtns = [
+    `<button type="button" class="filter-chip ${activePillarFilter === 'all' ? 'active' : ''}" data-pfilter="all">All 20 Weeks</button>`,
+    ...PILLARS.map(p => `<button type="button" class="filter-chip ${activePillarFilter === p.id ? 'active' : ''}" data-pfilter="${p.id}" style="--pcol:${p.color}">${esc(p.code)} · W${p.weeks.match(/\d+–\d+/)[0]}</button>`)
+  ].join('');
+
+  const visibleWeeks = activePillarFilter === 'all' ? WEEKS : WEEKS.filter(w => w.pillar === activePillarFilter);
+
+  return page('20-Week Master Curriculum', 'Every topic follows the 7-stage loop: First Principles → Deep Theory → Research → Implementation → Experimentation → Critical Evaluation → Innovation.') +
+    `<div class="chip-bar" role="group" aria-label="Filter curriculum by pillar">${filterBtns}</div>
+    <div class="weekgrid">
+      ${visibleWeeks.map(w => {
+        const wSessions = w.sessions.map(id => lessons.find(l => l.id === id)).filter(Boolean);
+        const isOpen = activePillarFilter !== 'all' || w.week === openWeek;
+        return `<div class="week"><details ${isOpen ? 'open' : ''}>
+          <summary class="weeklink">${weekHead(w)}</summary>
+          ${wSessions.map(sessionRow).join('')}
+        </details></div>`;
+      }).join('')}
+    </div>
+    <details class="panel prep">
+      <summary>Unified Codebase &amp; Cloud Compute Guide (<code>lmse-lab/</code>)</summary>
+      <p><strong>Weeks 1–7 &amp; 10:</strong> Runs comfortably on 1× 24GB GPU (RTX 3090/4090) for 5M–120M models, IsoFLOPs scaling, μP Coordinate Checks, TopK SAEs, and PagedKV/AWQ/SpecDec. <strong>Weeks 8–9 &amp; 11–19:</strong> Rent cloud 1× A100/H100 (plus a 2-hour 2–4× GPU burst in W9) for Triton FlashAttention Fwd+Bwd, FSDP/TP, and Qwen-1.5B/3B GRPO/Agent RL (~$150–$300 total).</p>
+    </details>`;
+}
+
+function pipelineView() {
+  return page('Unified Practice Pipeline (2 Acts + 1 Bridge)', 'Zero throwaway code and zero dependency inversions inside lmse-lab/. Every artifact flows directly into downstream sessions.') +
+    `<div class="pipeline-stack">
+      ${PIPELINE_ACTS.map(act => `
+        <section class="panel pipeline-act ${esc(act.id)}">
+          <div class="act-header">
+            <span class="act-badge ${esc(act.id)}">${esc(act.badge)}</span>
+            <h2>${esc(act.title)}</h2>
+            <p class="small">${esc(act.description)}</p>
+          </div>
+          <div class="node-grid">
+            ${act.nodes.map(n => `
+              <div class="pipe-node">
+                <div class="pipe-node-top">
+                  <span class="label">Week ${label(n.week)}</span>
+                  <div class="pipe-links">${n.sessions.map(sid => `<a class="mini-pill" href="#lesson/${sid}">S${label(sid)}</a>`).join('')}</div>
+                </div>
+                <strong>${esc(n.label)}</strong>
+                <code>${esc(n.module)}</code>
+                <p class="small">${esc(n.detail)}</p>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      `).join('')}
+    </div>
+    <section class="spaced">
+      <div class="section-head"><h2>3 Persistent Evaluation Harnesses (<code>lmse/eval/</code>)</h2></div>
+      <div class="resources">
+        ${EVAL_SUITES.map(e => `
+          <div class="panel eval-card">
+            <span class="label">${esc(e.weeks)}</span>
+            <h3>${esc(e.title)}</h3>
+            <code>${esc(e.modulePath)}</code>
+            <ul class="compact">${e.metrics.map(m => `<li>${esc(m)}</li>`).join('')}</ul>
+            <p class="small muted lead"><strong>Core Invariant:</strong> ${esc(e.invariant)}</p>
+          </div>
+        `).join('')}
+      </div>
+    </section>`;
+}
+
+function lessonView(l) {
+  const completed = !!data.done[l.id];
+  const pillar = PILLARS.find(p => p.id === l.pillar);
+  return `<a class="textlink back" href="#road/${l.week}">Curriculum / Week ${l.week} (${esc(l.act)})</a>
+    <div class="pagehead">
+      <div class="week-top">${pillarBadge(l.pillar)} <span class="label">Session ${label(l.id)} / 40 · ${l.hours} hours</span></div>
+      <h1>${esc(l.title)}</h1>
+      <p>Week ${l.week}: ${esc(l.weekTitle)}</p>
     </div>
     <div class="lesson-layout">
-      <article class="lesson-card">
+      <article class="lesson-card" style="--pcol:${pillar ? pillar.color : '#5954d6'}">
         ${learningPath(l)}
-        <h2>Additional resources</h2>
-        <div class="resources">${l.resources.map(resource).join('')}</div>
-        <h2><label for="notes">My lab notes</label></h2>
-        <textarea id="notes" data-note="${l.id}" placeholder="Hypothesis, derivation, evidence, and open questions…">${esc(data.notes[l.id])}</textarea>
-        <small class="muted">Saved automatically in this browser.</small>
-        <div class="actions"><button class="btn primary" id="done" data-id="${l.id}" aria-pressed="${completed}">${completed?'Completed · Undo':'Mark complete'}</button></div>
+        <section class="notes-section">
+          <h2><label for="notes">Lab &amp; Research Notebook</label></h2>
+          <p class="small muted">Record your derivations, unit-test parity numbers, ablation hypotheses, and failure cases.</p>
+          <textarea id="notes" data-note="${l.id}" placeholder="Pre-registered hypothesis, measured BPB/accuracy, failure cases, and v2 idea…">${esc(data.notes[l.id])}</textarea>
+          <small class="muted">Auto-saved locally in this browser.</small>
+          <div class="actions">
+            <button type="button" class="btn primary" id="done" data-id="${l.id}" aria-pressed="${completed}">${completed ? 'Session Completed · Undo' : 'Mark Session Complete'}</button>
+          </div>
+        </section>
       </article>
       ${seminarSidebar(l)}
     </div>
-    <div class="study-nav">${l.id>1?btn('lesson/'+(l.id-1),'Previous session'):'<span></span>'}
-      ${l.id<32?btn('lesson/'+(l.id+1),'Next session'):btn('progress','View progress')}
+    <div class="study-nav">
+      ${l.id > 1 ? btn('lesson/' + (l.id - 1), '← Session ' + label(l.id - 1)) : '<span></span>'}
+      ${l.id < lessons.length ? btn('lesson/' + (l.id + 1), 'Session ' + label(l.id + 1) + ' →') : btn('progress', 'View Progress & Backup')}
     </div>`;
 }
-function library(){return page('Resource library','Slides, talks, assignments, and technical references from all 32 sessions.')+'<div class="filters"><input id="query" type="search" aria-label="Search resources" placeholder="Search resources by title…"><select id="kind" aria-label="Resource type">'+['All types','Slide','Video','Assignment','Reference'].map(x=>'<option>'+x+'</option>').join('')+'</select></div><div class="resources" id="matches"></div>'}
-function filterLib(){const q=document.querySelector('#query').value.toLocaleLowerCase('en'),kind=document.querySelector('#kind').value;const hits=resources.filter(r=>(kind==='All types'||resourceKind(r)===kind)&&r.title.toLocaleLowerCase('en').includes(q));document.querySelector('#matches').innerHTML=hits.map(resource).join('')||'<p class="empty">No resources match this search.</p>'}
-const hubs=[['ACL Anthology','NLP research, architectures, and language evaluation.','https://aclanthology.org/'],['PMLR','ICML and other machine learning conference proceedings.','https://proceedings.mlr.press/'],['MLSys Proceedings','Systems research on distributed training, kernels, and serving.','https://proceedings.mlsys.org/'],['arXiv · cs.LG','New preprints. Check the version, evidence, and peer-review status.','https://arxiv.org/list/cs.LG/recent']];
-function research(){return page('Research library','Follow each paper from its central claim to an experiment you can reproduce.')+'<div class="filters"><input id="paperquery" type="search" aria-label="Search papers" placeholder="Search papers by title, topic, or year…" ><select id="paperfilter" aria-label="Reading status"><option>All papers</option><option>Unread</option><option>Read</option></select></div><div id="paperlist" class="resources"></div><section class="spaced"><div class="section-head"><h2>Where to find new research</h2></div><div class="resources">'+hubs.map(([n,t,u])=>'<a class="resource" href="'+u+'" target="_blank" rel="noopener noreferrer"><span class="mini-ico">'+ico('book')+'</span><span><b>'+n+'</b><small>'+t+'</small></span><span class="end">'+ico('ext')+'</span></a>').join('')+'</div></section>'}
-function filterPapers(){const q=document.querySelector('#paperquery').value.trim().toLowerCase(),s=document.querySelector('#paperfilter').selectedIndex;const list=PAPERS.filter(p=>[p.title,p.topic,p.year].join(' ').toLowerCase().includes(q)&&(s===0||(s===2)===!!data.read[p.id]));document.querySelector('#paperlist').innerHTML=list.map(p=>'<a class="resource" href="#paper/'+p.id+'"><span class="mini-ico">'+ico(data.read[p.id]?'check':'flask')+'</span><span><small>Week '+p.week+' · '+p.topic+' · '+p.year+'</small><b>'+esc(p.title)+'</b><small>'+(data.read[p.id]?'Read':'Open reading guide')+'</small></span></a>').join('')||'<p class="empty">No papers match this search.</p>'}
-function paper(p){return '<a class="back textlink" href="#research">Research library</a><div class="pagehead"><span class="label">Week '+p.week+' · '+p.year+'</span><h1 lang="en">'+esc(p.title)+'</h1><p>'+p.topic+'</p></div><section class="lesson-card"><h2>Reading question</h2><p>'+esc(p.question)+'</p><div class="actions"><a class="btn primary" target="_blank" rel="noopener noreferrer" href="'+p.url+'">Read the original paper '+ico('ext')+'</a>'+btn('lesson/'+p.lesson,'Open session '+p.lesson)+'</div><h2>Reproduction exercise</h2><p>'+esc(p.trial)+'</p><h2><label for="journal">Reading journal</label></h2><p class="small muted">Record the claim, strongest evidence, limitations, and a follow-up experiment.</p><textarea id="journal" data-journal="'+p.id+'" placeholder="Which claim could you test?">'+esc(data.journal[p.id])+'</textarea><div class="actions"><button class="btn primary" id="read" data-id="'+p.id+'" aria-pressed="'+!!data.read[p.id]+'">'+(data.read[p.id]?'Read · Undo':'Mark as read')+'</button></div></section>'}
-function progress(){return page('Learning progress','Your progress, lab notes, and reading journal are saved in this browser.')+'<div class="panel"><h2>LMSE semester</h2><div class="stats"><b class="big">'+count()+'/32</b> sessions complete</div>'+meter(count(),32)+'<p class="lead">'+PAPERS.filter(p=>data.read[p.id]).length+'/'+PAPERS.length+' papers read</p><div class="progresslist">'+COURSE.map((w,i)=>{const n=w.lessons.filter(l=>data.done[l.id]).length;return '<a class="progressline" href="#road/'+(i+1)+'"><span>Week '+(i+1)+' · '+esc(w.title)+'</span>'+meter(n,2)+'<span>'+n+'/2</span></a>'}).join('')+'</div></div>'}
-function render(reset=true){const [route='home',val]=location.hash.slice(1).split('/');const l=lessons.find(x=>x.id===Number(val)),p=PAPERS.find(x=>x.id===val);let tab=route||'home';if(tab==='lesson'&&l){main.innerHTML=lesson(l);updateProbability();data.last=l.id;save();tab='road'}else if(tab==='paper'&&p){main.innerHTML=paper(p);tab='research'}else if(tab==='road')main.innerHTML=roadmap(Number(val));else if(tab==='library'){main.innerHTML=library();filterLib()}else if(tab==='research'){main.innerHTML=research();filterPapers()}else if(tab==='progress')main.innerHTML=progress();else{tab='home';main.innerHTML=home();art()}const title=navs.find(n=>n[0]===tab)[1];document.querySelector('#crumb').textContent=title;document.title=(main.querySelector('h1')?.textContent||title)+' · LMSE';document.querySelector('#nav').innerHTML=navs.map(([k,n,icon])=>'<a href="#'+k+'" '+(tab===k?'class="active" aria-current="page"':'')+'>'+ico(icon)+n+'</a>').join('');if(reset){window.scrollTo(0,0);main.focus({preventScroll:true})}warn()}
-function art(){const c=document.querySelector('#mesh');if(!c)return;const paint=()=>{if(!c.isConnected)return;const w=c.clientWidth,h=c.clientHeight,dpr=Math.min(2,window.devicePixelRatio||1);c.width=w*dpr;c.height=h*dpr;const ctx=c.getContext('2d');ctx.scale(dpr,dpr);const dx=Math.min(w/25,h/19),dy=dx*.43;const ox=w*.49,oy=h*.14;function point(i,j,k){return [ox+(i-j)*dx,oy+(i+j)*dy+k*h*.18]}for(let k=2;k>=0;k--){for(let i=0;i<9;i++)for(let j=0;j<9;j++){const z=(Math.sin(i*.74+j*.49+k*1.3)+1)/2;ctx.beginPath();[point(i,j,k),point(i+1,j,k),point(i+1,j+1,k),point(i,j+1,k)].forEach(([x,y],a)=>a?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle='rgba('+Math.round(90+z*70)+','+Math.round(75+z*60)+',225,'+(.27+z*.45)+')';ctx.fill();ctx.strokeStyle='rgba(203,196,255,.48)';ctx.lineWidth=.65;ctx.stroke()} } };paint();if(window.ResizeObserver){const ob=new ResizeObserver(()=>c.isConnected?paint():ob.disconnect());ob.observe(c)}}
-window.addEventListener('hashchange',()=>render());
-main.addEventListener('input',e=>{const el=e.target;if(el.id==='query')filterLib();if(el.id==='paperquery')filterPapers();if(el.dataset.note){data.notes[el.dataset.note]=el.value;save()}if(el.dataset.journal){data.journal[el.dataset.journal]=el.value;save()}});
-main.addEventListener('change',e=>{if(e.target.id==='kind')filterLib();if(e.target.id==='paperfilter')filterPapers()});
-main.addEventListener('click',event=>{
-  const button=event.target.closest('#done,#read');
-  if(!button) return;
-  const isLesson=button.id==='done';
-  const group=isLesson?data.done:data.read;
-  const id=button.dataset.id;
-  group[id]=!group[id];
-  save();
-  button.setAttribute('aria-pressed',String(group[id]));
-  button.textContent=isLesson?(group[id]?'Completed · Undo':'Mark complete'):(group[id]?'Read · Undo':'Mark as read');
-  document.querySelector('#status').textContent=group[id]?'Marked complete':'Mark removed';
+
+function frontierView() {
+  const dossiers = allDossiers();
+  const cats = ['All Categories', ...new Set(dossiers.map(d => d.category))];
+  return page('Frontier Radar · System & Mechanism Autopsies', 'Dissect how modern frontier models align math, data, RL, and hardware — and log new 2026–2027 preprints into your own living research radar.') +
+    `<div class="filters">
+      <input id="frontierquery" type="search" aria-label="Search dossiers" placeholder="Search model, org, or mechanism (e.g. MLA, GRPO, DeltaNet)…">
+      <select id="frontiercat" aria-label="Filter by category">${cats.map(c => `<option>${esc(c)}</option>`).join('')}</select>
+    </div>
+    <div id="frontierlist" class="resources"></div>
+    <details class="panel spaced" id="new-dossier-box">
+      <summary>+ Log New Frontier Autopsy Dossier (saved locally)</summary>
+      <form id="custom-dossier-form" class="dossier-form">
+        <div class="form-grid">
+          <label>Model / Mechanism Name *<input required name="name" placeholder="e.g. DeepSeek-V4 / Test-Time Diffusion"></label>
+          <label>Organization<input name="org" placeholder="e.g. DeepSeek-AI / Stanford"></label>
+          <label>Year<input name="year" type="number" value="2026"></label>
+          <label>Category<input name="category" placeholder="e.g. Reasoning & RLVR"></label>
+        </div>
+        <label>Paper / Report URL<input name="url" type="url" placeholder="https://arxiv.org/abs/..."></label>
+        <label>Core Summary *<textarea required name="summary" rows="2" placeholder="One-paragraph hardware–algorithm thesis…"></textarea></label>
+        <label>Architecture Diff (one bullet per line)<textarea name="architectureDiff" rows="3" placeholder="e.g. Hybrid 3:1 DeltaNet + MLA…"></textarea></label>
+        <label>Co-Design Bottleneck Solved<textarea name="coDesignBottleneck" rows="2" placeholder="Which memory/comm/RL bottleneck did this attack?"></textarea></label>
+        <label>Data &amp; Post-Training Recipe<textarea name="dataAndRlRecipe" rows="2"></textarea></label>
+        <label>Quantitative Audit (one bullet per line)<textarea name="quantitativeAudit" rows="2" placeholder="Active params, KV bytes/tok, MFU, benchmark scores…"></textarea></label>
+        <label>Open Research Gaps (one per line)<textarea name="openGaps" rows="2" placeholder="What assumption still breaks or lacks ablations?"></textarea></label>
+        <div class="actions"><button type="submit" class="btn primary">Save Autopsy Dossier</button></div>
+      </form>
+    </details>`;
+}
+
+function filterFrontier() {
+  const qEl = document.querySelector('#frontierquery');
+  const cEl = document.querySelector('#frontiercat');
+  const out = document.querySelector('#frontierlist');
+  if (!qEl || !cEl || !out) return;
+  const q = qEl.value.trim().toLowerCase();
+  const cat = cEl.value;
+  const hits = allDossiers().filter(d => {
+    const matchCat = cat === 'All Categories' || d.category === cat;
+    const hay = [d.name, d.org, d.category, d.summary, ...(d.architectureDiff || []), ...(d.openGaps || [])].join(' ').toLowerCase();
+    return matchCat && hay.includes(q);
+  });
+  out.innerHTML = hits.map(d => `
+    <a class="resource dossier-card" href="#frontier/${esc(d.id)}">
+      <span class="mini-ico">${ico('radar')}</span>
+      <div>
+        <small>${esc(d.org)} · ${d.year} · ${esc(d.category)}${d.custom ? ' · Custom' : ''}</small>
+        <b>${esc(d.name)}</b>
+        <small>${esc(d.summary.slice(0, 120))}…</small>
+      </div>
+      <span class="end">${ico('chev')}</span>
+    </a>
+  `).join('') || '<p class="empty">No dossiers match this filter.</p>';
+}
+
+function dossierView(d) {
+  const isCustom = !!d.custom;
+  const linked = (d.linkedSessions || []).map(sid => {
+    const s = lessons.find(x => x.id === sid);
+    return s ? `<a class="mini-pill" href="#lesson/${s.id}">S${label(s.id)} · ${esc(s.title)}</a>` : '';
+  }).join('');
+
+  return `<a class="back textlink" href="#frontier">Frontier Radar</a>
+    <div class="pagehead">
+      <span class="label">${esc(d.org)} · ${d.year} · ${esc(d.category)}</span>
+      <h1>${esc(d.name)}</h1>
+      <p>${esc(d.summary)}</p>
+    </div>
+    <section class="lesson-card">
+      ${d.url ? `<div class="actions" style="margin-top:0;margin-bottom:18px"><a class="btn primary" href="${esc(d.url)}" target="_blank" rel="noopener noreferrer">Open Technical Report / Paper ${ico('ext')}</a>${isCustom ? `<button type="button" class="btn" id="delete-dossier" data-id="${esc(d.id)}">Delete Custom Dossier</button>` : ''}</div>` : (isCustom ? `<div class="actions" style="margin-top:0;margin-bottom:18px"><button type="button" class="btn" id="delete-dossier" data-id="${esc(d.id)}">Delete Custom Dossier</button></div>` : '')}
+
+      <h2>1. Architecture Deltas vs Standard Transformer</h2>
+      <ul class="compact">${(d.architectureDiff || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+
+      <h2>2. Systems–Algorithm Co-Design Bottleneck</h2>
+      <div class="callout neutral"><p>${esc(d.coDesignBottleneck)}</p></div>
+
+      <h2>3. Data &amp; Post-Training / RL Recipe</h2>
+      <p>${esc(d.dataAndRlRecipe)}</p>
+
+      <h2>4. Quantitative Back-of-the-Envelope Audit</h2>
+      <ul class="compact">${(d.quantitativeAudit || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+
+      <h2>5. Active Open Research Gaps</h2>
+      <div class="callout warn"><ul class="compact">${(d.openGaps || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+
+      ${linked ? `<h2>Linked Curriculum Sessions</h2><div class="chip-row">${linked}</div>` : ''}
+
+      <h2><label for="dossier-note">My Autopsy &amp; Replication Notes</label></h2>
+      <textarea id="dossier-note" data-dnote="${esc(d.id)}" placeholder="Back-of-the-envelope calculations, undisclosed hyperparameters, or micro-hypothesis to test in lmse-lab/…">${esc(data.dossierNotes[d.id])}</textarea>
+    </section>`;
+}
+
+function researchView() {
+  return page('Research & Peer-Review Workbench', 'Audit foundational and 2024–2026 frontier papers with structured ICLR/NeurIPS critique forms.') +
+    `<div class="filters">
+      <input id="paperquery" type="search" aria-label="Search papers" placeholder="Search title, authors, claim, or year…">
+      <select id="papertier" aria-label="Paper tier">
+        <option value="all">All tiers (${PAPERS.length})</option>
+        <option value="Foundational">Foundational</option>
+        <option value="Frontier">Frontier (2023–2026)</option>
+      </select>
+      <select id="paperfilter" aria-label="Review status">
+        <option value="all">All status</option>
+        <option value="unread">Unreviewed</option>
+        <option value="read">Reviewed</option>
+      </select>
+    </div>
+    <div id="paperlist" class="resources"></div>`;
+}
+
+function filterPapers() {
+  const qEl = document.querySelector('#paperquery');
+  const tEl = document.querySelector('#papertier');
+  const sEl = document.querySelector('#paperfilter');
+  const out = document.querySelector('#paperlist');
+  if (!qEl || !tEl || !sEl || !out) return;
+  const q = qEl.value.trim().toLowerCase();
+  const tier = tEl.value;
+  const status = sEl.value;
+
+  const list = PAPERS.filter(p => {
+    const hay = [p.title, p.authors, p.venue, p.coreClaim, p.year].join(' ').toLowerCase();
+    const okQ = hay.includes(q);
+    const okTier = tier === 'all' || p.tier === tier;
+    const isRead = !!data.read[p.id];
+    const okStatus = status === 'all' || (status === 'read' ? isRead : !isRead);
+    return okQ && okTier && okStatus;
+  });
+
+  out.innerHTML = list.map(p => {
+    const rev = data.reviews[p.id];
+    const scoreStr = rev && rev.soundness ? ` · Soundness ${rev.soundness}/5` : '';
+    return `<a class="resource" href="#paper/${esc(p.id)}">
+      <span class="mini-ico">${ico(data.read[p.id] ? 'check' : 'flask')}</span>
+      <div>
+        <small><span class="tier-inline ${p.tier === 'Frontier' ? 'frontier' : ''}">${esc(p.tier)}</span> · W${p.week} / S${label(p.session)} · ${esc(p.venue)} ${p.year}${scoreStr}</small>
+        <b>${esc(p.title)}</b>
+        <small>${esc(p.authors)} — ${data.read[p.id] ? 'Reviewed' : 'Open Review Workbench'}</small>
+      </div>
+    </a>`;
+  }).join('') || '<p class="empty">No papers match this filter.</p>';
+}
+
+function paperView(p) {
+  const rev = data.reviews[p.id] || {};
+  const reviewed = !!data.read[p.id];
+  return `<a class="back textlink" href="#research">Research &amp; Critique</a>
+    <div class="pagehead">
+      <span class="label">${esc(p.tier)} · Week ${p.week} · Session ${label(p.session)} · ${esc(p.venue)} ${p.year}</span>
+      <h1 lang="en">${esc(p.title)}</h1>
+      <p>${esc(p.authors)}</p>
+    </div>
+    <section class="lesson-card">
+      <h2>Central Claim</h2>
+      <p>${esc(p.coreClaim)}</p>
+      <div class="actions">
+        <a class="btn primary" target="_blank" rel="noopener noreferrer" href="${esc(p.url)}">Read Original Paper ${ico('ext')}</a>
+        ${btn('lesson/' + p.session, 'Open Session ' + label(p.session))}
+      </div>
+
+      <h2>Adversarial Reading Prompt</h2>
+      <div class="callout neutral"><p>${esc(p.readingQuestion)}</p></div>
+
+      <h2>Controlled Reproduction / Verification Trial</h2>
+      <p>${esc(p.reproTrial)}</p>
+
+      <h2>ICLR / NeurIPS Structured Peer-Review Form</h2>
+      <div class="review-grid">
+        <label>Strongest Evidence &amp; Theoretical Soundness
+          <textarea data-review="${esc(p.id)}:evidence" rows="3" placeholder="Which derivation or controlled ablation genuinely proves the central claim?">${esc(rev.evidence)}</textarea>
+        </label>
+        <label>Hidden Assumptions &amp; Threats to Validity (Reviewer #2)
+          <textarea data-review="${esc(p.id)}:weaknesses" rows="3" placeholder="Which baselines were untuned, which confounds remain, or where does scaling break?">${esc(rev.weaknesses)}</textarea>
+        </label>
+        <label>Missing Ablations / Controls Needed
+          <textarea data-review="${esc(p.id)}:ablations" rows="2" placeholder="What single control experiment would falsify or isolate the mechanism?">${esc(rev.ablations)}</textarea>
+        </label>
+        <label>Replication &amp; Follow-up Notes (in <code>lmse-lab/</code>)
+          <textarea data-review="${esc(p.id)}:reproNotes" rows="2" placeholder="Measured parity, failure modes, or micro-hypothesis spawned…">${esc(rev.reproNotes)}</textarea>
+        </label>
+      </div>
+      <div class="review-scores">
+        <label>Soundness (1–5)
+          <select data-review="${esc(p.id)}:soundness">
+            ${['', '1 · Major flaws', '2 · Borderline weak', '3 · Fair / Minor gaps', '4 · Good / Rigorous', '5 · Exemplary'].map((opt, idx) => `<option value="${idx || ''}" ${String(rev.soundness || '') === String(idx || '') ? 'selected' : ''}>${opt || 'Select score…'}</option>`).join('')}
+          </select>
+        </label>
+        <label>Reviewer Confidence (1–5)
+          <select data-review="${esc(p.id)}:confidence">
+            ${['', '1 · Educated guess', '2 · Willing to defend', '3 · Fairly confident', '4 · Confident', '5 · Expert / Replicated'].map((opt, idx) => `<option value="${idx || ''}" ${String(rev.confidence || '') === String(idx || '') ? 'selected' : ''}>${opt || 'Select confidence…'}</option>`).join('')}
+          </select>
+        </label>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn primary" id="read" data-id="${esc(p.id)}" aria-pressed="${reviewed}">${reviewed ? 'Reviewed · Undo' : 'Mark Paper Reviewed'}</button>
+      </div>
+    </section>`;
+}
+
+function libraryView() {
+  const kinds = ['All types', 'Course', 'Assignment', 'Tech Report', 'Docs'];
+  return page('University & Technical Resource Library', 'All primary courses, assignments, technical reports, and system documentation anchored across the 20-week studio.') +
+    `<div class="filters">
+      <input id="query" type="search" aria-label="Search resources" placeholder="Search Stanford CS336, PKU, Tsinghua, MIT, DeepSeek, Triton…">
+      <select id="kind" aria-label="Resource type">${kinds.map(x => `<option>${x}</option>`).join('')}</select>
+    </div>
+    <div class="resources" id="matches"></div>`;
+}
+
+function filterLib() {
+  const qEl = document.querySelector('#query');
+  const kEl = document.querySelector('#kind');
+  const out = document.querySelector('#matches');
+  if (!qEl || !kEl || !out) return;
+  const q = qEl.value.toLowerCase();
+  const kind = kEl.value;
+
+  const entries = Object.entries(UNIVERSITY).map(([key, val]) => {
+    const usedIn = lessons.filter(l => (l.research.sourceRefs || []).some(r => r.key === key)).map(l => l.id);
+    return { key, ...val, usedIn };
+  });
+
+  const hits = entries.filter(r => (kind === 'All types' || r.kind === kind) && r.name.toLowerCase().includes(q));
+  out.innerHTML = hits.map(r => `
+    <a class="resource" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">
+      <span class="mini-ico">${ico('file')}</span>
+      <div>
+        <b>${esc(r.name)}</b>
+        <small>${esc(r.kind)} · ${r.usedIn.length ? 'Used in S' + r.usedIn.map(label).join(', S') : 'Reference'} · ${esc(new URL(r.url).hostname.replace(/^www\./, ''))}</small>
+      </div>
+      <span class="end">${ico('ext')}</span>
+    </a>
+  `).join('') || '<p class="empty">No resources match this search.</p>';
+}
+
+function progressView() {
+  const revCount = PAPERS.filter(p => data.read[p.id]).length;
+  const stDone = totalStagesDone();
+  return page('Mastery Progress & JSON Backup', 'All session states, 7-stage checkoffs, lab notes, ICLR paper reviews, and custom Frontier Radar dossiers live locally and can be exported/restored anytime.') +
+    `<div class="panel">
+      <div class="stats-row">
+        <div>
+          <span class="label">Sessions Complete</span>
+          <div class="stats"><b class="big">${count()}</b><span class="muted">/ 40</span></div>
+        </div>
+        <div>
+          <span class="label">7-Stage Milestones</span>
+          <div class="stats"><b class="big">${stDone}</b><span class="muted">/ 280</span></div>
+        </div>
+        <div>
+          <span class="label">Papers Audited</span>
+          <div class="stats"><b class="big">${revCount}</b><span class="muted">/ ${PAPERS.length}</span></div>
+        </div>
+        <div>
+          <span class="label">Custom Dossiers</span>
+          <div class="stats"><b class="big">${data.customDossiers.length}</b><span class="muted">saved</span></div>
+        </div>
+      </div>
+      ${meter(stDone, 280)}
+      <div class="actions">
+        <button type="button" class="btn primary" id="export-json">Export Backup JSON</button>
+        <label class="btn" style="cursor:pointer">Import Backup JSON<input type="file" id="import-json" accept="application/json" hidden></label>
+      </div>
+    </div>
+
+    <div class="panel spaced">
+      <h2>Progress by Pillar &amp; Week</h2>
+      <div class="progresslist">
+        ${PILLARS.map(p => {
+          const pSess = lessons.filter(l => l.pillar === p.id);
+          const pDone = pSess.filter(l => data.done[l.id]).length;
+          const pSt = pSess.reduce((a, l) => a + stageDoneCount(l.id), 0);
+          return `<a class="progressline" href="#road/p${p.id}">
+            <span>${pillarBadge(p.id)} ${esc(p.title)}</span>
+            ${meter(pSt, pSess.length * 7)}
+            <span>${pDone}/${pSess.length} (${pSt}/${pSess.length * 7})</span>
+          </a>`;
+        }).join('')}
+      </div>
+    </div>`;
+}
+
+function render(reset = true) {
+  const [route = 'home', val] = location.hash.slice(1).split('/');
+  const l = lessons.find(x => x.id === Number(val));
+  const p = PAPERS.find(x => x.id === val);
+  const d = allDossiers().find(x => x.id === val);
+  let tab = route || 'home';
+
+  if (tab === 'lesson' && l) {
+    main.innerHTML = lessonView(l);
+    data.last = l.id;
+    save();
+    tab = 'road';
+  } else if (tab === 'paper' && p) {
+    main.innerHTML = paperView(p);
+    tab = 'research';
+  } else if (tab === 'frontier' && d) {
+    main.innerHTML = dossierView(d);
+    tab = 'frontier';
+  } else if (tab === 'frontier') {
+    main.innerHTML = frontierView();
+    filterFrontier();
+  } else if (tab === 'pipeline') {
+    main.innerHTML = pipelineView();
+  } else if (tab === 'road') {
+    main.innerHTML = roadmap(val);
+  } else if (tab === 'library') {
+    main.innerHTML = libraryView();
+    filterLib();
+  } else if (tab === 'research') {
+    main.innerHTML = researchView();
+    filterPapers();
+  } else if (tab === 'progress') {
+    main.innerHTML = progressView();
+  } else {
+    tab = 'home';
+    main.innerHTML = home();
+    art();
+  }
+
+  renderMath(main);
+  const navEntry = navs.find(n => n[0] === tab) || navs[0];
+  document.querySelector('#crumb').textContent = navEntry[1];
+  document.title = (main.querySelector('h1')?.textContent || navEntry[1]) + ' · LMSE';
+  document.querySelector('#nav').innerHTML = navs.map(([k, n, icon]) => `<a href="#${k}" ${tab === k ? 'class="active" aria-current="page"' : ''}>${ico(icon)}${n}</a>`).join('');
+
+  if (reset) {
+    window.scrollTo(0, 0);
+    main.focus({ preventScroll: true });
+  }
+  warn();
+}
+
+function art() {
+  const c = document.querySelector('#mesh');
+  if (!c) return;
+  const paint = () => {
+    if (!c.isConnected) return;
+    const w = c.clientWidth, h = c.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = w * dpr; c.height = h * dpr;
+    const ctx = c.getContext('2d');
+    ctx.scale(dpr, dpr);
+    const dx = Math.min(w / 25, h / 19), dy = dx * 0.43;
+    const ox = w * 0.49, oy = h * 0.14;
+    const point = (i, j, k) => [ox + (i - j) * dx, oy + (i + j) * dy + k * h * 0.18];
+    for (let k = 2; k >= 0; k--) {
+      for (let i = 0; i < 9; i++) {
+        for (let j = 0; j < 9; j++) {
+          const z = (Math.sin(i * 0.74 + j * 0.49 + k * 1.3) + 1) / 2;
+          ctx.beginPath();
+          [point(i, j, k), point(i + 1, j, k), point(i + 1, j + 1, k), point(i, j + 1, k)].forEach(([x, y], a) => a ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+          ctx.closePath();
+          ctx.fillStyle = `rgba(${Math.round(90 + z * 70)},${Math.round(75 + z * 60)},225,${0.27 + z * 0.45})`;
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(203,196,255,.48)';
+          ctx.lineWidth = 0.65;
+          ctx.stroke();
+        }
+      }
+    }
+  };
+  paint();
+  if (window.ResizeObserver) {
+    const ob = new ResizeObserver(() => (c.isConnected ? paint() : ob.disconnect()));
+    ob.observe(c);
+  }
+}
+
+window.addEventListener('hashchange', () => render(true));
+window.addEventListener('load', () => renderMath(main));
+
+main.addEventListener('input', e => {
+  const el = e.target;
+  if (el.id === 'query') filterLib();
+  if (el.id === 'paperquery') filterPapers();
+  if (el.id === 'frontierquery') filterFrontier();
+  if (el.dataset.note) {
+    data.notes[el.dataset.note] = el.value;
+    save();
+  }
+  if (el.dataset.dnote) {
+    data.dossierNotes[el.dataset.dnote] = el.value;
+    save();
+  }
+  if (el.dataset.review) {
+    const [pid, field] = el.dataset.review.split(':');
+    data.reviews[pid] = data.reviews[pid] || {};
+    data.reviews[pid][field] = el.value;
+    save();
+  }
 });
+
+main.addEventListener('change', e => {
+  const el = e.target;
+  if (el.id === 'kind') filterLib();
+  if (el.id === 'papertier' || el.id === 'paperfilter') filterPapers();
+  if (el.id === 'frontiercat') filterFrontier();
+  if (el.dataset.review) {
+    const [pid, field] = el.dataset.review.split(':');
+    data.reviews[pid] = data.reviews[pid] || {};
+    data.reviews[pid][field] = el.value;
+    save();
+  }
+  if (el.id === 'import-json' && el.files && el.files[0]) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || '{}'));
+        if (!parsed || typeof parsed !== 'object') throw new Error('Invalid');
+        for (const k of ['done', 'stages', 'notes', 'read', 'reviews', 'dossierNotes']) {
+          if (parsed[k] && typeof parsed[k] === 'object') data[k] = parsed[k];
+        }
+        if (Array.isArray(parsed.customDossiers)) data.customDossiers = parsed.customDossiers;
+        if (typeof parsed.last === 'number') data.last = parsed.last;
+        save();
+        render(false);
+        document.querySelector('#status').textContent = 'Backup imported';
+      } catch {
+        alert('Invalid backup JSON file.');
+      }
+    };
+    reader.readAsText(el.files[0]);
+  }
+});
+
+main.addEventListener('submit', e => {
+  if (e.target.id !== 'custom-dossier-form') return;
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const splitLines = v => String(v || '').split('\n').map(s => s.trim()).filter(Boolean);
+  const name = String(fd.get('name') || '').trim();
+  if (!name) return;
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'custom';
+  const id = `${slug}-${Date.now().toString(36)}`;
+  data.customDossiers.push({
+    id,
+    custom: true,
+    name,
+    org: String(fd.get('org') || 'Independent / Preprint').trim(),
+    year: Number(fd.get('year')) || 2026,
+    category: String(fd.get('category') || 'Frontier Research').trim(),
+    url: String(fd.get('url') || '').trim(),
+    summary: String(fd.get('summary') || '').trim(),
+    architectureDiff: splitLines(fd.get('architectureDiff')),
+    coDesignBottleneck: String(fd.get('coDesignBottleneck') || '').trim(),
+    dataAndRlRecipe: String(fd.get('dataAndRlRecipe') || '').trim(),
+    quantitativeAudit: splitLines(fd.get('quantitativeAudit')),
+    openGaps: splitLines(fd.get('openGaps')),
+    linkedSessions: []
+  });
+  save();
+  location.hash = `#frontier/${id}`;
+});
+
+main.addEventListener('click', event => {
+  const stageBtn = event.target.closest('[data-stage]');
+  if (stageBtn) {
+    const [sid, stNum] = stageBtn.dataset.stage.split(':');
+    data.stages[sid] = data.stages[sid] || {};
+    data.stages[sid][stNum] = !data.stages[sid][stNum];
+    save();
+    const y = window.scrollY;
+    render(false);
+    window.scrollTo(0, y);
+    return;
+  }
+
+  const jumpBtn = event.target.closest('[data-jump]');
+  if (jumpBtn) {
+    const target = document.getElementById(jumpBtn.dataset.jump);
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+
+  const pFilterBtn = event.target.closest('[data-pfilter]');
+  if (pFilterBtn) {
+    const val = pFilterBtn.dataset.pfilter;
+    activePillarFilter = val === 'all' ? 'all' : Number(val);
+    const y = window.scrollY;
+    render(false);
+    window.scrollTo(0, y);
+    return;
+  }
+
+  const delBtn = event.target.closest('#delete-dossier');
+  if (delBtn) {
+    const id = delBtn.dataset.id;
+    data.customDossiers = data.customDossiers.filter(x => x.id !== id);
+    save();
+    location.hash = '#frontier';
+    return;
+  }
+
+  if (event.target.closest('#export-json')) {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `lmse-studio-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    return;
+  }
+
+  const button = event.target.closest('#done,#read');
+  if (!button) return;
+  const isLesson = button.id === 'done';
+  const group = isLesson ? data.done : data.read;
+  const id = button.dataset.id;
+  group[id] = !group[id];
+  save();
+  const y = window.scrollY;
+  render(false);
+  window.scrollTo(0, y);
+  document.querySelector('#status').textContent = group[id] ? 'Marked complete' : 'Mark removed';
+});
+
 render(false);
