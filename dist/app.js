@@ -220,9 +220,9 @@ function home() {
         </div>
 
         <div class="panel">
-          <span class="label">Frontier Radar</span>
+          <span class="label">Frontier Radar · Updated Late 2026</span>
           <h3>Model &amp; Mechanism Autopsies</h3>
-          <p class="small">Dissect DeepSeek-V3, DeepSeek-R1, Qwen3, Gated DeltaNet, Titans/TTT, NSA, and LLaDA — or log live 2026–2027 preprints.</p>
+          <p class="small">Dissect Kimi K3 (MuonClip/KDA), DeepSeek-V3.2/mHC/Engram, Qwen3.5/Coder-Next, Nemotron 3 (LatentMoE/NVFP4), GLM-5 (<code>slime</code>), Gemma 4, GSPO/CISPO, and LLaDA 2.0 (100B).</p>
           <a class="textlink" href="#frontier">Open Frontier Radar (${allDossiers().length} dossiers)</a>
         </div>
 
@@ -442,9 +442,9 @@ function lessonView(l) {
 function frontierView() {
   const dossiers = allDossiers();
   const cats = ['All Categories', ...new Set(dossiers.map(d => d.category))];
-  return page('Frontier Radar · System & Mechanism Autopsies', 'Dissect how modern frontier models align math, data, RL, and hardware — and log new 2026–2027 preprints into your own living research radar.') +
+  return page('Frontier Radar · System & Mechanism Autopsies (Late 2026)', 'Dissect how 2024–2026 frontier models align math, data, RL, and hardware — updated through December 2026 with verified arXiv technical reports, plus a local form to log new preprints.') +
     `<div class="filters">
-      <input id="frontierquery" type="search" aria-label="Search dossiers" placeholder="Search model, org, or mechanism (e.g. MLA, GRPO, DeltaNet)…">
+      <input id="frontierquery" type="search" aria-label="Search dossiers" placeholder="Search model, org, or mechanism (e.g. Engram, mHC, KDA, LatentMoE, NVFP4, GSPO, DSA, LLaDA 2.0)…">
       <select id="frontiercat" aria-label="Filter by category">${cats.map(c => `<option>${esc(c)}</option>`).join('')}</select>
     </div>
     <div id="frontierlist" class="resources"></div>

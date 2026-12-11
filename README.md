@@ -26,7 +26,7 @@ Optional companion explanations and reference implementations stay neatly collap
 - **Session Pacing & 3 Qualifying Gates**: Every session is tagged **Foundation Build** (focus Stages 1–4 + `pytest` green) vs **Research & Experiment** (full 7-stage loop), anchored by 3 mandatory **Qualifying Gates** (End of Week 7, Week 12, and Week 19) plus a **Pre-Week 0 Readiness Check** and **Cross-University Notation Rosetta Stone**.
 - **Practice Pipeline (`#pipeline`)**: Interactive **2-Act + 1-Bridge (`HF Weight Bridge`)** artifact lineage ensuring zero throwaway code across all 24 weeks.
 - **Research & Critique (`#research`)**: 74 foundational and frontier papers (2003–2026) with **Section-by-Section Reading Maps** and a structured **ICLR/NeurIPS Peer-Review Form**.
-- **Frontier Radar (`#frontier`)**: 6 pre-built system & mechanism Autopsy Dossiers (*DeepSeek-V3, DeepSeek-R1, Qwen3, Gated DeltaNet & Titans/TTT, Native Sparse Attention, LLaDA & Recurrent-Depth*) plus a form to log custom future dossiers.
+- **Frontier Radar (`#frontier`)**: **12 verified System & Mechanism Autopsy Dossiers updated through December 2026** (*Kimi K2→K3 MuonClip/KDA, Google Gemma 4, NVIDIA Nemotron 3 Super LatentMoE/NVFP4, GLM-5 & Async `slime` RL, DeepSeek-V3.2 DSA/mHC/Engram, Qwen3→Qwen3.5/Coder-Next 80B-A3B, GSPO & CISPO/MiniMax-M1, DeepSeek-V3, DeepSeek-R1, Gated DeltaNet/Titans/SSE, NSA/DSA/LLSA, and LLaDA 2.0 100B Block Diffusion*) plus a form to log custom future dossiers.
 - **Resource Library (`#library`)**: 102 curated university slides, videos, monographs, production reference codebases, assignments, and technical reports.
 - **Local Persistence, Markdown Notebook & Reviewer #2 Prompt (`#progress`)**: Automatically saves progress, Qualifying Gates, lab notes, peer reviews, and custom dossiers to browser `localStorage` (`lmse.studio.v2`), with 1-click **Export Research Notebook (`.md`)**, **Export / Import JSON**, and a copyable **External Adversarial Reviewer #2 Prompt**.
 - **Visual System**: Styled in **Pantone Color of the Year 2027 — Aqua Splash (`#85CED1`)** with **KaTeX** mathematical typesetting.
@@ -50,7 +50,7 @@ lmse-learning-studio/
 │       ├── pillar1.js..pillar6.js # 40 structured sessions
 │       ├── deep1.js..deep8.js # Optional Companion Notes & Reference Solutions
 │       ├── papers.js          # 74 papers (Foundational + Frontier 2024–2026)
-│       └── frontier.js        # 6 Frontier Autopsy Dossiers
+│       └── frontier.js        # 12 Frontier Autopsy Dossiers (Updated Dec 2026)
 └── lmse-lab/                  # Unified PyTorch / Triton / pytest codebase
     ├── pyproject.toml
     ├── README.md
