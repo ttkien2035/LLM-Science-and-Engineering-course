@@ -60,26 +60,146 @@ const DEEP_RESOURCES = {
     kind: 'Slide PDF'
   },
 
-  // Stanford CS336 Videos & Tsinghua / MIT / CS224N Direct Assignments & Docs
+  // Stanford CS336 Videos, Playlists, Executable Lectures & Partner University Portals
+  cs336_playlist_2025: {
+    name: 'Stanford CS336 · Official Spring 2025 YouTube Lecture Playlist (L1–L17)',
+    url: 'https://www.youtube.com/playlist?list=PLoROMvodv4rOY23Y0BoGoBGgQ1zmU_MT_',
+    kind: 'Video'
+  },
+  cs336_playlist_2026: {
+    name: 'Stanford CS336 · Official Spring 2026 YouTube Playlist (Attention Alts & RLVR)',
+    url: 'https://www.youtube.com/playlist?list=PLoROMvodv4rMqXOcazWaTUHhq-yembLCV',
+    kind: 'Video'
+  },
+  cs336_exec_lectures: {
+    name: 'Stanford CS336 · Executable Python Lectures & Slides (spring2025-lectures)',
+    url: 'https://github.com/stanford-cs336/spring2025-lectures',
+    kind: 'Codebase'
+  },
   cs336_vid_tok: {
-    name: 'Stanford CS336 Video · Tokenization & Byte-Level BPE',
+    name: 'Stanford CS336 Video · Lecture 1: Overview & Tokenization',
     url: 'https://www.youtube.com/watch?v=JuoVZkPBiKk',
     kind: 'Video'
   },
+  cs336_vid_pytorch: {
+    name: 'Stanford CS336 Video · Lecture 2: PyTorch & Resource Accounting',
+    url: 'https://www.youtube.com/watch?v=zR3jY2mQkXY',
+    kind: 'Video'
+  },
+  cs336_vid_arch: {
+    name: 'Stanford CS336 Video · Lecture 3: Transformer Architectures',
+    url: 'https://www.youtube.com/watch?v=lVynu4bo1rY',
+    kind: 'Video'
+  },
+  cs336_vid_parallel: {
+    name: 'Stanford CS336 Video · Lecture 7: Parallelism & Distributed Training',
+    url: 'https://www.youtube.com/watch?v=SzpOcwdIL0Y',
+    kind: 'Video'
+  },
+  cs336_vid_infer: {
+    name: 'Stanford CS336 Video · Lecture 10: LLM Inference & KV Caching',
+    url: 'https://www.youtube.com/watch?v=EfM546A79aM',
+    kind: 'Video'
+  },
   cs336_vid_data: {
-    name: 'Stanford CS336 Video · Pretraining Data Filtering & Dedup',
+    name: 'Stanford CS336 Video · Lecture 13: Pretraining Data Filtering & Dedup',
     url: 'https://www.youtube.com/watch?v=5sxHosTLPF8',
     kind: 'Video'
   },
   cs336_vid_triton: {
-    name: 'Stanford CS336 Video · GPU Architecture, Kernels & Triton',
+    name: 'Stanford CS336 Video · Lecture 6: GPU Architecture, Kernels & Triton',
     url: 'https://www.youtube.com/watch?v=xnDHaNUvHBg',
     kind: 'Video'
   },
   cs336_vid_align: {
-    name: 'Stanford CS336 Video · SFT, RLHF & Post-Training',
+    name: 'Stanford CS336 Video · Lecture 15: SFT, RLHF & Post-Training',
     url: 'https://www.youtube.com/watch?v=Dfu7vC9jo4w',
     kind: 'Video'
+  },
+  cs224r_vid_l9: {
+    name: 'Stanford CS224R Video · Lecture 9: RL for LLMs & Preference Opt (Archit Sharma)',
+    url: 'https://www.youtube.com/watch?v=EvHRQhMX7_w',
+    kind: 'Video'
+  },
+  cs336_file_l01: {
+    name: 'Stanford CS336 · Executable Lecture 01 (lecture_01.py)',
+    url: 'https://github.com/stanford-cs336/spring2025-lectures/blob/main/lecture_01.py',
+    kind: 'Codebase'
+  },
+  cs336_file_l06: {
+    name: 'Stanford CS336 · Executable Lecture 06 (lecture_06.py — GPU & Triton)',
+    url: 'https://github.com/stanford-cs336/spring2025-lectures/blob/main/lecture_06.py',
+    kind: 'Codebase'
+  },
+  cs336_file_l10: {
+    name: 'Stanford CS336 · Executable Lecture 10 (lecture_10.py — Inference)',
+    url: 'https://github.com/stanford-cs336/spring2025-lectures/blob/main/lecture_10.py',
+    kind: 'Codebase'
+  },
+  cs336_file_l11: {
+    name: 'Stanford CS336 · Executable Lecture 11 (lecture_11.py — Scaling Laws)',
+    url: 'https://github.com/stanford-cs336/spring2025-lectures/blob/main/lecture_11.py',
+    kind: 'Codebase'
+  },
+  cs224r_site: {
+    name: 'Stanford CS224R · Deep Reinforcement Learning (Chelsea Finn, Spring 2025)',
+    url: 'https://cs224r.stanford.edu/',
+    kind: 'Course'
+  },
+  cs224r_playlist: {
+    name: 'Stanford CS224R · Official YouTube Playlist (L9 Preference Opt & L10 LLM Reasoning)',
+    url: 'https://www.youtube.com/playlist?list=PLoROMvodv4rPwxE0ONYRa_itZFdaKCylL',
+    kind: 'Video'
+  },
+  berkeley_agents: {
+    name: 'UC Berkeley CS294/194-196 · Large Language Model Agents (Dawn Song & Xinyun Chen)',
+    url: 'https://llmagents-learning.org/',
+    kind: 'Course'
+  },
+  mit_han_youtube: {
+    name: 'MIT 6.5940 · HAN Lab YouTube Archive (Quantization, LLM Serving & Distributed)',
+    url: 'https://www.youtube.com/@MITHANLab',
+    kind: 'Video'
+  },
+  jax_rooflines: {
+    name: 'DeepMind Scaling Book · Part 1: Intro to Rooflines & Arithmetic Intensity',
+    url: 'https://jax-ml.github.io/scaling-book/rooflines/',
+    kind: 'Monograph'
+  },
+  jax_sharding: {
+    name: 'DeepMind Scaling Book · Part 3: Sharded Matrices & Collective Communication',
+    url: 'https://jax-ml.github.io/scaling-book/sharding/',
+    kind: 'Monograph'
+  },
+  jax_transformers: {
+    name: 'DeepMind Scaling Book · Part 4: All the Transformer Math You Need to Know',
+    url: 'https://jax-ml.github.io/scaling-book/transformers/',
+    kind: 'Monograph'
+  },
+  jax_training: {
+    name: 'DeepMind Scaling Book · Part 5: Parallelizing Transformer Training (FSDP/TP/PP)',
+    url: 'https://jax-ml.github.io/scaling-book/training/',
+    kind: 'Monograph'
+  },
+  jax_training_llama: {
+    name: 'DeepMind Scaling Book · Part 6: Training LLaMA 3 at Scale',
+    url: 'https://jax-ml.github.io/scaling-book/training-llama/',
+    kind: 'Monograph'
+  },
+  jax_inference: {
+    name: 'DeepMind Scaling Book · Part 7: All About Transformer Inference & KV Caching',
+    url: 'https://jax-ml.github.io/scaling-book/inference/',
+    kind: 'Monograph'
+  },
+  jax_serving_llama: {
+    name: 'DeepMind Scaling Book · Part 8: Serving LLaMA (Continuous Batching & Prefix Cache)',
+    url: 'https://jax-ml.github.io/scaling-book/serving-llama/',
+    kind: 'Monograph'
+  },
+  jax_gpus: {
+    name: 'DeepMind Scaling Book · Part 12: How to Think About GPUs (H100/B200, TP/EP/PP)',
+    url: 'https://jax-ml.github.io/scaling-book/gpus/',
+    kind: 'Monograph'
   },
   thu_a1a: {
     name: 'Tsinghua IIIS · Assignment 1A (Qwen3 Inference & Architecture)',

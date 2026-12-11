@@ -32,7 +32,8 @@
     && typeof PAPERS !== 'undefined' && typeof FRONTIER_DOSSIERS !== 'undefined'
     && typeof learningPath === 'function'
     && typeof SESSION_DEEP !== 'undefined' && typeof DEEP_RESOURCES !== 'undefined'
-    && SESSIONS.every(session => SESSION_DEEP[session.id])
+    && typeof COURSE_UNITS !== 'undefined'
+    && SESSIONS.every(session => SESSION_DEEP[session.id] && COURSE_UNITS[session.id])
     && WEEKS.every(week => week.sessions.every(id => SESSIONS.some(s => s.id === id)));
   if (!ready) return recover();
 

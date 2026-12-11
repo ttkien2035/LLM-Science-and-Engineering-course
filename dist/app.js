@@ -43,7 +43,7 @@ let data = {
   reviews: {},
   dossierNotes: {},
   customDossiers: [],
-  depthMode: 'deep',
+  depthMode: 'university',
   last: 1
 };
 let failed = false;
@@ -59,7 +59,7 @@ for (const k of ['done', 'stages', 'notes', 'read', 'reviews', 'dossierNotes']) 
   if (!data[k] || typeof data[k] !== 'object' || Array.isArray(data[k])) data[k] = {};
 }
 if (!Array.isArray(data.customDossiers)) data.customDossiers = [];
-if (data.depthMode !== 'compact') data.depthMode = 'deep';
+if (data.depthMode !== 'expanded') data.depthMode = 'university';
 
 function save() {
   try {
@@ -93,6 +93,7 @@ function pillarBadge(pillarId) {
 
 function sessionRow(l) {
   const stCount = stageDoneCount(l.id);
+  const unit = typeof COURSE_UNITS !== 'undefined' ? COURSE_UNITS[l.id] : null;
   const dots = STAGE_DEFS.map(st => `<i class="sdot ${data.stages[l.id] && data.stages[l.id][st.num] ? 'on' : ''}" title="${esc(st.title)}"></i>`).join('');
   return `<a class="row" href="#lesson/${l.id}">
     <span class="statusdot ${data.done[l.id] ? 'done' : ''}" aria-label="${data.done[l.id] ? 'Completed' : 'Incomplete'}"></span>
@@ -100,6 +101,7 @@ function sessionRow(l) {
       <small>Session ${label(l.id)} · ${l.hours}h · ${esc(l.evalSuite)} · ${stCount}/7 stages</small>
       <strong>${esc(l.title)}</strong>
       <div class="row-meta">
+        ${unit ? `<span class="uni-row-badge">${esc(unit.badge)}</span>` : ''}
         <span class="artifact-mini">${esc(l.artifactOut)}</span>
         <span class="stage-dots" aria-label="${stCount} of 7 stages completed">${dots}</span>
       </div>
@@ -127,9 +129,9 @@ function home() {
   return `<section class="hero">
       <canvas id="mesh" aria-hidden="true"></canvas>
       <div class="hero-copy">
-        <div class="eyebrow">Graduate Master Curriculum · 2 Acts + 1 Bridge</div>
+        <div class="eyebrow">Direct Top-University Master Curriculum · 2 Acts + 1 Bridge</div>
         <h1 lang="en">Large Model Science<br>and Engineering</h1>
-        <p>From First Principles &amp; ΔW geometry to Triton kernels, GRPO/RLVR, Multi-Turn Agent RL, Frontier Model Autopsies, and Independent Conference Research.</p>
+        <p>Study directly from original Stanford CS336, Stanford CS224R, Tsinghua IIIS, Peking University, MIT 6.5940, UC Berkeley CS294-196, and DeepMind Scaling Book lectures, slides, and homeworks — unified in <code>lmse-lab/</code>.</p>
         <div class="actions">
           ${btn('lesson/' + l.id, ico('play') + ' ' + start, true)}
           ${btn('pipeline', ico('git') + ' Practice Pipeline')}
@@ -192,16 +194,17 @@ function home() {
 }
 
 let activePillarFilter = 'all';
+let activeUniFilter = 'all';
 
 function roadmap(param) {
   let openWeek = nextSession().week;
   if (typeof param === 'string' && param.startsWith('p')) {
     const pid = Number(param.slice(1));
-    if (pid >= 1 && pid <= 6) activePillarFilter = pid;
+    if (pid >= 1 && pid <= 6) { activePillarFilter = pid; activeUniFilter = 'all'; }
   } else if (Number(param) >= 1 && Number(param) <= 20) {
     openWeek = Number(param);
     const w = WEEKS.find(x => x.week === openWeek);
-    if (w) activePillarFilter = 'all';
+    if (w) { activePillarFilter = 'all'; activeUniFilter = 'all'; }
   }
 
   const filterBtns = [
@@ -209,14 +212,29 @@ function roadmap(param) {
     ...PILLARS.map(p => `<button type="button" class="filter-chip ${activePillarFilter === p.id ? 'active' : ''}" data-pfilter="${p.id}" style="--pcol:${p.color}">${esc(p.code)} · W${p.weeks.match(/\d+–\d+/)[0]}</button>`)
   ].join('');
 
-  const visibleWeeks = activePillarFilter === 'all' ? WEEKS : WEEKS.filter(w => w.pillar === activePillarFilter);
+  const uniList = ['all', 'Stanford CS336', 'Stanford CS224R', 'Tsinghua IIIS', 'Peking University', 'MIT', 'UC Berkeley', 'DeepMind'];
+  const uniBtns = uniList.map(u => `<button type="button" class="filter-chip uni-chip ${activeUniFilter === u ? 'active' : ''}" data-ufilter="${esc(u)}">${u === 'all' ? 'All Universities' : esc(u)}</button>`).join('');
 
-  return page('20-Week Master Curriculum', 'Every topic follows the 7-stage loop: First Principles → Deep Theory → Research → Implementation → Experimentation → Critical Evaluation → Innovation.') +
+  const matchUni = sid => {
+    if (activeUniFilter === 'all') return true;
+    const unit = typeof COURSE_UNITS !== 'undefined' ? COURSE_UNITS[sid] : null;
+    if (!unit) return false;
+    return (unit.universities || []).some(name => name.toLowerCase().includes(activeUniFilter.toLowerCase())) || String(unit.badge || '').toLowerCase().includes(activeUniFilter.toLowerCase());
+  };
+
+  const visibleWeeks = WEEKS.filter(w => {
+    const okPillar = activePillarFilter === 'all' || w.pillar === activePillarFilter;
+    const okUni = w.sessions.some(matchUni);
+    return okPillar && okUni;
+  });
+
+  return page('20-Week Master Curriculum', 'Filter by Pillar or directly by University Course (Stanford CS336, CS224R, Tsinghua IIIS, Peking University, MIT, UC Berkeley, DeepMind).') +
     `<div class="chip-bar" role="group" aria-label="Filter curriculum by pillar">${filterBtns}</div>
+    <div class="chip-bar uni-bar" role="group" aria-label="Filter curriculum by university">${uniBtns}</div>
     <div class="weekgrid">
       ${visibleWeeks.map(w => {
-        const wSessions = w.sessions.map(id => lessons.find(l => l.id === id)).filter(Boolean);
-        const isOpen = activePillarFilter !== 'all' || w.week === openWeek;
+        const wSessions = w.sessions.filter(matchUni).map(id => lessons.find(l => l.id === id)).filter(Boolean);
+        const isOpen = activePillarFilter !== 'all' || activeUniFilter !== 'all' || w.week === openWeek;
         return `<div class="week"><details ${isOpen ? 'open' : ''}>
           <summary class="weeklink">${weekHead(w)}</summary>
           ${wSessions.map(sessionRow).join('')}
@@ -705,9 +723,9 @@ function art() {
           ctx.beginPath();
           [point(i, j, k), point(i + 1, j, k), point(i + 1, j + 1, k), point(i, j + 1, k)].forEach(([x, y], a) => a ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
           ctx.closePath();
-          ctx.fillStyle = `rgba(${Math.round(90 + z * 70)},${Math.round(75 + z * 60)},225,${0.27 + z * 0.45})`;
+          ctx.fillStyle = `rgba(${Math.round(58 + z * 75)},${Math.round(168 + z * 42)},${Math.round(176 + z * 38)},${0.24 + z * 0.44})`;
           ctx.fill();
-          ctx.strokeStyle = 'rgba(203,196,255,.48)';
+          ctx.strokeStyle = 'rgba(185,238,240,.52)';
           ctx.lineWidth = 0.65;
           ctx.stroke();
         }
@@ -808,9 +826,36 @@ main.addEventListener('submit', e => {
 });
 
 main.addEventListener('click', event => {
+  const ytBtn = event.target.closest('[data-yt-src]');
+  if (ytBtn) {
+    const slot = document.getElementById(ytBtn.dataset.slot);
+    if (slot) {
+      const open = !slot.hidden;
+      if (open) {
+        slot.hidden = true;
+        slot.innerHTML = '';
+        ytBtn.innerHTML = `${ico('play')} Watch Lecture Inline`;
+      } else {
+        slot.hidden = false;
+        slot.innerHTML = `<iframe src="${esc(ytBtn.dataset.ytSrc)}" title="Official University Lecture" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+        ytBtn.textContent = 'Hide Inline Player';
+      }
+    }
+    return;
+  }
+
+  const uFilterBtn = event.target.closest('[data-ufilter]');
+  if (uFilterBtn) {
+    activeUniFilter = uFilterBtn.dataset.ufilter;
+    const y = window.scrollY;
+    render(false);
+    window.scrollTo(0, y);
+    return;
+  }
+
   const depthBtn = event.target.closest('[data-depth]');
   if (depthBtn) {
-    data.depthMode = depthBtn.dataset.depth === 'compact' ? 'compact' : 'deep';
+    data.depthMode = depthBtn.dataset.depth === 'expanded' ? 'expanded' : 'university';
     save();
     const y = window.scrollY;
     render(false);

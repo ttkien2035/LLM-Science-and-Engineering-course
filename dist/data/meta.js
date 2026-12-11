@@ -6,7 +6,7 @@ const PILLARS = [
     code: 'P1',
     title: 'Foundation Architecture & Pretraining Data Spine',
     weeks: 'Weeks 1–3 · S01–S06',
-    color: '#5954d6',
+    color: '#0D8A91',
     summary: 'Information-theoretic language modeling, byte-level BPE, Qwen-compatible SequenceMixer architecture, RoPE/YaRN extrapolation, MinHash/LSH deduplication, and data mixing laws.',
     focusBridge: 'Establishes the unified SequenceMixer interface and frozen data_v1 corpus used throughout Act I.'
   },
@@ -24,7 +24,7 @@ const PILLARS = [
     code: 'P3',
     title: 'GPU Systems, Distributed Training & Inference Internals',
     weeks: 'Weeks 8–10 · S15–S20',
-    color: '#b45309',
+    color: '#C26D1F',
     summary: 'Roofline analysis, Triton FlashAttention Forward + Backward, ZeRO/FSDP-mini, Megatron Tensor Parallelism, FP8 simulation, HF Weight Bridge, PagedAttention, AWQ, and Speculative Decoding.',
     focusBridge: 'Executes the Strategic Bridge (HF Weight Bridge) loading Qwen2.5/Qwen3 Base into lmse/model/ and builds serving_engine_v1.'
   },
@@ -33,7 +33,7 @@ const PILLARS = [
     code: 'P4',
     title: 'Post-Training, Reasoning & Agent Learning',
     weeks: 'Weeks 11–15 · S21–S30',
-    color: '#be185d',
+    color: '#C43E6E',
     summary: 'Base→Instruct SFT packing & LoRA/DoRA forgetting, Bradley-Terry RMs & DPO/SimPO failure modes, PPO vs GRPO/DAPO/RLVR, Monte-Carlo PRMs & test-time compute, and multi-turn Agentic RL.',
     focusBridge: 'Directly transforms industrial Agentic AI / RAG / MCP engineering expertise into trained reasoning and tool-use agents.'
   },
@@ -42,7 +42,7 @@ const PILLARS = [
     code: 'P5',
     title: 'Frontier Model Autopsies & Breakthrough Mechanisms',
     weeks: 'Weeks 16–17 · S31–S34',
-    color: '#4338ca',
+    color: '#1D6FA5',
     summary: 'Systems–algorithm co-design autopsies of DeepSeek-V3, DeepSeek-R1, Qwen3, Gemma-3, and Kimi k1.5; implementing Gated DeltaNet/TTT, Native Sparse Attention, MTP, Latent Reasoning, and Diffusion LMs.',
     focusBridge: 'Maps the live 2025–2026 research frontier and surfaces concrete open gaps right before Capstone selection.'
   },
@@ -51,7 +51,7 @@ const PILLARS = [
     code: 'P6',
     title: 'Independent Research Capstone & Conference Defense',
     weeks: 'Weeks 18–20 · S35–S40',
-    color: '#1e293b',
+    color: '#1A3644',
     summary: 'Falsifiable gap formulation, pre-registered proposal, multi-seed controlled ablations, negative-result forensics, 6–8 page ICLR/NeurIPS paper, 1-command reproducibility, and adversarial rebuttal.',
     focusBridge: 'Synthesizes the full 20-week pipeline into an independent, peer-review-grade research artifact.'
   }

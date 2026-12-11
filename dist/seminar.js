@@ -37,6 +37,69 @@ function kindSlug(kind) {
   return String(kind || 'docs').toLowerCase().replace(/[^a-z0-9]+/g, '-');
 }
 
+function universityUnitHero(s) {
+  const unit = (typeof COURSE_UNITS !== 'undefined' && COURSE_UNITS[s.id]) || null;
+  if (!unit) return '';
+  const lec = unit.primaryLecture;
+  const assign = unit.primaryAssignment;
+  const uniPills = (unit.universities || []).map(u => `<span class="uni-pill">${esc(u)}</span>`).join('');
+  const readingCards = (unit.primaryReadings || []).map(r => `
+    <a class="uni-reading-card" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">
+      <div class="stage-res-top">
+        <span class="kind-badge kind-${kindSlug(r.kind)}">${esc(r.kind)}</span>
+        <span class="muted small">${esc(r.source)}</span>
+      </div>
+      <strong>${esc(r.title)} ${ico('ext')}</strong>
+      <p>${esc(r.scope)}</p>
+    </a>`).join('');
+
+  const hasInlineYt = !!(lec && (lec.youtubeId || lec.playlistId));
+  const ytEmbedSrc = lec && lec.youtubeId
+    ? `https://www.youtube-nocookie.com/embed/${lec.youtubeId}`
+    : (lec && lec.playlistId ? `https://www.youtube-nocookie.com/embed/videoseries?list=${lec.playlistId}${lec.playlistIndex ? '&index=' + lec.playlistIndex : ''}` : '');
+
+  return `<section class="uni-unit-hero" aria-label="Primary University Master Course Unit">
+    <div class="uni-head">
+      <div>
+        <span class="label">Primary University Course Unit · Study Directly From Original Syllabus</span>
+        <div class="uni-pills">${uniPills}</div>
+      </div>
+      <span class="uni-badge-code">${esc(unit.badge)}</span>
+    </div>
+
+    ${lec ? `<div class="uni-lecture-card">
+      <div class="uni-lec-meta">
+        <span class="kind-badge kind-video">Official Lecture</span>
+        <span class="muted small">${esc(lec.instructor)}</span>
+      </div>
+      <h3>${esc(lec.title)}</h3>
+      <p class="small">${esc(lec.watchDirective)}</p>
+      <div class="actions" style="margin-top:12px">
+        ${hasInlineYt ? `<button type="button" class="btn primary" data-yt-src="${esc(ytEmbedSrc)}" data-slot="yt-slot-${s.id}">${ico('play')} Watch Lecture Inline</button>` : ''}
+        <a class="btn ${hasInlineYt ? '' : 'primary'}" href="${esc(lec.url)}" target="_blank" rel="noopener noreferrer">${hasInlineYt ? 'Open on YouTube' : 'Open Official Lecture / Portal'} ${ico('ext')}</a>
+      </div>
+      ${hasInlineYt ? `<div class="yt-slot" id="yt-slot-${s.id}" hidden></div>` : ''}
+    </div>` : ''}
+
+    ${readingCards ? `<div class="uni-subhead"><span class="label">Official Slides, Textbook Chapters &amp; Executable Lectures</span></div>
+    <div class="uni-readings-grid">${readingCards}</div>` : ''}
+
+    ${assign ? `<div class="uni-assignment-card">
+      <div class="uni-lec-meta">
+        <span class="kind-badge kind-assignment">University Homework / Lab</span>
+        <span class="muted small">${esc(assign.source)}</span>
+      </div>
+      <strong>${esc(assign.title)}</strong>
+      <p class="small">${esc(assign.scope)}</p>
+      <div class="actions" style="margin-top:10px">
+        <a class="textlink" href="${esc(assign.url)}" target="_blank" rel="noopener noreferrer">Open Assignment Spec ${ico('ext')}</a>
+        ${assign.repoUrl ? `<a class="textlink" href="${esc(assign.repoUrl)}" target="_blank" rel="noopener noreferrer">Official Starter Repo ${ico('ext')}</a>` : ''}
+        <span class="artifact-mini">Target: ${esc(s.implementation.modulePath)}</span>
+      </div>
+    </div>` : ''}
+  </section>`;
+}
+
 function stageHeader(session, st) {
   const checked = !!(data && data.stages && data.stages[session.id] && data.stages[session.id][st.num]);
   return `<div class="stage-head" id="stage-${st.num}">
@@ -49,15 +112,17 @@ function stageHeader(session, st) {
   </div>`;
 }
 
-function deepProseBlock(heading, paragraphs, isDeep) {
-  if (!isDeep || !Array.isArray(paragraphs) || !paragraphs.length) return '';
-  return `<div class="deep-prose">
-    <div class="deep-prose-head"><span class="label">${esc(heading)}</span></div>
-    ${paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}
-  </div>`;
+function companionDrawer(heading, paragraphs, expandNotes) {
+  if (!Array.isArray(paragraphs) || !paragraphs.length) return '';
+  return `<details class="companion-drawer" ${expandNotes ? 'open' : ''}>
+    <summary>Companion Study Notes: ${esc(heading)} <span class="muted small">(optional — study primary university materials above first)</span></summary>
+    <div class="companion-body">
+      ${paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}
+    </div>
+  </details>`;
 }
 
-function stageResourcesBlock(items, title = 'Stage Deep-Dive Materials & Reference Anchors') {
+function stageResourcesBlock(items, title = 'Primary Readings & Reference Codebases for This Stage') {
   if (!Array.isArray(items) || !items.length) return '';
   const cards = items.map(item => {
     const res = typeof resolveResource === 'function' ? resolveResource(item.ref) : null;
@@ -87,7 +152,7 @@ function courseSourceLine(ref) {
   </div>`;
 }
 
-function paperMiniCard(paperId, guideText, isDeep) {
+function paperMiniCard(paperId, guideText) {
   const p = PAPERS.find(x => x.id === paperId);
   if (!p) return '';
   const reviewed = !!(data && data.read && data.read[p.id]);
@@ -98,33 +163,47 @@ function paperMiniCard(paperId, guideText, isDeep) {
     </div>
     <strong>${esc(p.title)}</strong>
     <p class="small">${esc(p.coreClaim)}</p>
-    ${isDeep && guideText ? `<div class="paper-guide-tag"><strong>Reading Map:</strong> ${esc(guideText)}</div>` : ''}
+    ${guideText ? `<div class="paper-guide-tag"><strong>What to Read in Original Paper:</strong> ${esc(guideText)}</div>` : ''}
     <div class="paper-mini-actions">
-      <a class="textlink" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">Original Paper ${ico('ext')}</a>
+      <a class="textlink" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">Open Original Paper ${ico('ext')}</a>
       <a class="textlink" href="#paper/${esc(p.id)}">${reviewed ? 'Reviewed · Edit Critique' : 'Open ICLR Review'} ${ico('chev')}</a>
     </div>
   </div>`;
 }
 
 function countSessionResources(s) {
-  const keys = new Set((s.research.sourceRefs || []).map(r => r.key));
+  const urls = new Set();
+  const unit = typeof COURSE_UNITS !== 'undefined' ? COURSE_UNITS[s.id] : null;
+  if (unit) {
+    if (unit.primaryLecture && unit.primaryLecture.url) urls.add(unit.primaryLecture.url);
+    (unit.primaryReadings || []).forEach(r => urls.add(r.url));
+    if (unit.primaryAssignment && unit.primaryAssignment.url) urls.add(unit.primaryAssignment.url);
+    if (unit.primaryAssignment && unit.primaryAssignment.repoUrl) urls.add(unit.primaryAssignment.repoUrl);
+  }
+  (s.research.sourceRefs || []).forEach(r => {
+    const res = typeof resolveResource === 'function' ? resolveResource(r.key) : UNIVERSITY[r.key];
+    if (res && res.url) urls.add(res.url);
+  });
   const deep = typeof SESSION_DEEP !== 'undefined' ? SESSION_DEEP[s.id] : null;
   if (deep) {
     for (let k = 1; k <= 7; k++) {
       const st = deep['stage' + k];
       if (st && Array.isArray(st.resources)) {
-        st.resources.forEach(item => keys.add(item.ref));
+        st.resources.forEach(item => {
+          const res = typeof resolveResource === 'function' ? resolveResource(item.ref) : null;
+          if (res && res.url) urls.add(res.url);
+        });
       }
     }
   }
-  return keys.size;
+  return urls.size;
 }
 
 function learningPath(s) {
   const pillar = PILLARS.find(p => p.id === s.pillar);
   const stageMap = (data && data.stages && data.stages[s.id]) || {};
   const deep = (typeof SESSION_DEEP !== 'undefined' && SESSION_DEEP[s.id]) || {};
-  const isDeep = !data || data.depthMode !== 'compact';
+  const expandNotes = !!(data && data.depthMode === 'expanded');
   const s1 = deep.stage1 || {};
   const s2 = deep.stage2 || {};
   const s3 = deep.stage3 || {};
@@ -148,20 +227,18 @@ function learningPath(s) {
   const baselinesList = (s.experimentation.baselines || []).map(b => `<span class="chip">${esc(b)}</span>`).join('');
   const checklistHtml = (s.criticalEval.checklist || []).map(c => `<li>${esc(c)}</li>`).join('');
   const microHtml = (s.innovation.microHypotheses || []).map(h => `<li>${esc(h)}</li>`).join('');
-  const codeBlock = (isDeep && s4.fullSnippet) ? s4.fullSnippet : s.implementation.snippet;
-  const codeTitle = (isDeep && s4.fullSnippet)
-    ? 'Full Annotated Reference Implementation (PyTorch / Triton / Python)'
-    : 'Reference Signature & Invariant Scaffold';
 
-  return `<div class="seminar ${isDeep ? 'mode-deep' : 'mode-compact'}">
+  return `<div class="seminar ${expandNotes ? 'mode-expanded' : 'mode-university'}">
+    ${universityUnitHero(s)}
+
     <div class="depth-bar">
       <div class="depth-info">
-        <span class="label">Seminar Depth</span>
-        <span class="small muted">${isDeep ? 'Full textbook exposition, term-by-term math, annotated code & stage resources' : 'Compact revision outline (equations, invariants & stage links)'}</span>
+        <span class="label">Study Mode</span>
+        <span class="small muted">${expandNotes ? 'All optional companion notes & reference implementations expanded' : 'University Direct — study original lectures, slides, papers & assignments first; companion hints stay collapsed'}</span>
       </div>
-      <div class="depth-toggle" role="group" aria-label="Reading depth mode">
-        <button type="button" class="depth-btn ${isDeep ? 'active' : ''}" data-depth="deep">Deep Seminar</button>
-        <button type="button" class="depth-btn ${!isDeep ? 'active' : ''}" data-depth="compact">Compact Outline</button>
+      <div class="depth-toggle" role="group" aria-label="Study mode">
+        <button type="button" class="depth-btn ${!expandNotes ? 'active' : ''}" data-depth="university">University Direct</button>
+        <button type="button" class="depth-btn ${expandNotes ? 'active' : ''}" data-depth="expanded">Expand Companion Notes</button>
       </div>
     </div>
 
@@ -169,22 +246,20 @@ function learningPath(s) {
 
     <section class="stage-block first-stage">
       ${stageHeader(s, STAGE_DEFS[0])}
-      <h2>Root Bottleneck &amp; Paradigm Shift</h2>
+      <h2>Root Problem to Extract From the Lecture</h2>
       <p>${esc(s.firstPrinciples.hook)}</p>
       <div class="callout warn">
-        <strong>Why the prior paradigm breaks down</strong>
+        <strong>Failure of Prior Paradigm</strong>
         <p>${esc(s.firstPrinciples.failureOfPrior)}</p>
       </div>
-      ${deepProseBlock('Deep Intuition & Historical Mechanics', s1.commentary, isDeep)}
-      ${stageResourcesBlock(s1.resources, 'Stage 1 · Conceptual Primers & First-Principles Readings')}
+      ${stageResourcesBlock(s1.resources, 'Stage 1 · Primary Conceptual Sources')}
+      ${companionDrawer('Intuition & Historical Context', s1.commentary, expandNotes)}
     </section>
 
     <section class="stage-block">
       ${stageHeader(s, STAGE_DEFS[1])}
-      <h2>Mathematical Derivation, Assumptions &amp; Worked Proof</h2>
-      ${(s.deepTheory.derivation || []).map(para => `<p>${esc(para)}</p>`).join('')}
+      <h2>Core Equations, Assumptions &amp; Proof Check</h2>
       <div class="equations math-block">${esc(s.deepTheory.equations)}</div>
-      ${deepProseBlock('Term-by-Term Mathematical, Geometric & Precision Analysis', s2.termByTerm, isDeep)}
       <h3>Assumptions ↔ Failure Modes</h3>
       <div class="table-wrap">
         <table class="assumptions-table">
@@ -192,50 +267,54 @@ function learningPath(s) {
           <tbody>${assumptionsRows}</tbody>
         </table>
       </div>
-      <h3>Worked Numerical Walkthrough</h3>
-      <div class="callout neutral"><p>${esc(s.deepTheory.workedExample)}</p></div>
       <div class="testbox">
-        <div class="label">Graduate Concept Check</div>
+        <div class="label">Self-Check Proof (Solve on paper after watching lecture / reading slides)</div>
         <p>${esc(s.deepTheory.checkQuestion)}</p>
         <details>
-          <summary>Reveal rigorous worked proof</summary>
+          <summary>Reveal worked proof &amp; numerical walkthrough</summary>
           <p>${esc(s.deepTheory.checkAnswer)}</p>
+          <p class="lead"><strong>Worked Numerical Check:</strong> ${esc(s.deepTheory.workedExample)}</p>
         </details>
       </div>
-      ${stageResourcesBlock(s2.resources, 'Stage 2 · Lecture Slides, Monographs & Formal Derivations')}
+      ${stageResourcesBlock(s2.resources, 'Stage 2 · Official Lecture Slides & Mathematical Monographs')}
+      ${companionDrawer('Step-by-Step Derivation & Term-by-Term Analysis', [...(s.deepTheory.derivation || []), ...(s2.termByTerm || [])], expandNotes)}
     </section>
 
     <section class="stage-block">
       ${stageHeader(s, STAGE_DEFS[2])}
-      <h2>Foundational + Frontier Literature &amp; Adversarial Critique</h2>
-      ${deepProseBlock('Literature Arc & Unresolved Tensions', s3.synthesis, isDeep)}
+      <h2>Primary Research Papers &amp; Section-by-Section Reading Map</h2>
       <div class="paper-pair">
-        ${(s.research.papers || []).map(pid => paperMiniCard(pid, s3.paperGuides && s3.paperGuides[pid], isDeep)).join('')}
+        ${(s.research.papers || []).map(pid => paperMiniCard(pid, s3.paperGuides && s3.paperGuides[pid])).join('')}
       </div>
       <div class="callout accent" style="--accent:${pillar ? pillar.color : '#5954d6'}">
         <strong>Reviewer Critique Prompt</strong>
         <p>${esc(s.research.critiquePrompt)}</p>
       </div>
-      ${(s.research.sourceRefs || []).length ? `<h3>University Course &amp; Technical Report Anchors</h3>${s.research.sourceRefs.map(courseSourceLine).join('')}` : ''}
-      ${stageResourcesBlock(s3.resources, 'Stage 3 · Survey & Technical Synthesis Readings')}
+      ${(s.research.sourceRefs || []).length ? `<h3>Course Anchors</h3>${s.research.sourceRefs.map(courseSourceLine).join('')}` : ''}
+      ${stageResourcesBlock(s3.resources, 'Stage 3 · Additional Surveys & Technical Reports')}
+      ${companionDrawer('Literature Synthesis & Unresolved Tensions', s3.synthesis, expandNotes)}
     </section>
 
     <section class="stage-block">
       ${stageHeader(s, STAGE_DEFS[3])}
-      <h2>Unified Codebase Implementation (<code>lmse-lab/</code>)</h2>
+      <h2>Assignment Implementation in <code>lmse-lab/</code></h2>
       <div class="module-banner">
         <span class="label">Target Module</span>
         <code>${esc(s.implementation.modulePath)}</code>
       </div>
       <p>${esc(s.implementation.spec)}</p>
-      ${deepProseBlock('Engineering, Tensor Layout & Autograd Walkthrough', s4.walkthrough, isDeep)}
-      <h3>Mandatory Mathematical &amp; Systems Invariants</h3>
+      <h3>Mandatory Mathematical &amp; Systems Invariants (Must Pass Before Moving On)</h3>
       <ul class="compact check-bullets">${invariantsList}</ul>
-      <details open>
-        <summary>${esc(codeTitle)}</summary>
-        <pre><code>${esc(codeBlock)}</code></pre>
+      <details>
+        <summary>Target Interface Signature</summary>
+        <pre><code>${esc(s.implementation.snippet)}</code></pre>
       </details>
       ${stageResourcesBlock(s4.resources, 'Stage 4 · Production Open-Source Reference Codebases')}
+      ${companionDrawer('Tensor Layout & Autograd Walkthrough', s4.walkthrough, expandNotes)}
+      ${s4.fullSnippet ? `<details class="companion-drawer" ${expandNotes ? 'open' : ''}>
+        <summary>Reference Solution Code <span class="muted small">(expand only after attempting the university assignment yourself)</span></summary>
+        <pre><code>${esc(s4.fullSnippet)}</code></pre>
+      </details>` : ''}
     </section>
 
     <section class="stage-block">
@@ -254,37 +333,37 @@ function learningPath(s) {
       <div class="chip-row"><strong>Baselines:</strong> ${baselinesList}</div>
       <h3>Ablation Matrix</h3>
       <p>${esc(s.experimentation.ablationMatrix)}</p>
-      ${deepProseBlock('Execution Protocol, Expected Curves & Healthy vs Broken Telemetry', s5.protocol, isDeep)}
-      ${stageResourcesBlock(s5.resources, 'Stage 5 · Benchmarking, Profiling & Dataset References')}
+      ${stageResourcesBlock(s5.resources, 'Stage 5 · Official Benchmarks, Profilers & Datasets')}
+      ${companionDrawer('Expected Curves & Healthy vs Broken Telemetry', s5.protocol, expandNotes)}
     </section>
 
     <section class="stage-block">
       ${stageHeader(s, STAGE_DEFS[5])}
-      <h2>Critical Evaluation (Reviewer #2 Mindset)</h2>
-      ${deepProseBlock('Reviewer #2 Deep-Dive: Catching Dominant Confounds', s6.reviewerCommentary, isDeep)}
+      <h2>Critical Evaluation (Reviewer #2 Audit)</h2>
       <ul class="compact">${checklistHtml}</ul>
       <div class="callout neutral">
         <strong>Evidence Deliverable</strong>
         <p>${esc(s.criticalEval.deliverable)}</p>
       </div>
       ${stageResourcesBlock(s6.resources, 'Stage 6 · Statistical & Evaluation Methodology Guides')}
+      ${companionDrawer('Reviewer #2 Confound Deep-Dive', s6.reviewerCommentary, expandNotes)}
     </section>
 
     <section class="stage-block">
       ${stageHeader(s, STAGE_DEFS[6])}
-      <h2>Innovation Lab: Research Gap &amp; Testable Micro-Hypotheses</h2>
+      <h2>Innovation Lab: Research Gap &amp; Micro-Hypotheses</h2>
       <div class="callout warn">
         <strong>Open Research Gap</strong>
         <p>${esc(s.innovation.openGap)}</p>
       </div>
-      <h3>Candidate Micro-Hypotheses to Test</h3>
+      <h3>Candidate Micro-Hypotheses to Propose &amp; Test</h3>
       <ul class="compact">${microHtml}</ul>
-      ${deepProseBlock('1-Day Prototype & Falsification Blueprint in lmse-lab/', s7.blueprint, isDeep)}
       <div class="testbox">
         <div class="label">Pre-Experiment Prediction Challenge</div>
         <p>${esc(s.innovation.predictionPrompt)}</p>
       </div>
-      ${stageResourcesBlock(s7.resources, 'Stage 7 · Frontier Follow-Ups & Live Research Repos')}
+      ${stageResourcesBlock(s7.resources, 'Stage 7 · Frontier Follow-Up Papers & Live Repos')}
+      ${companionDrawer('1-Day Prototype & Falsification Blueprint', s7.blueprint, expandNotes)}
     </section>
   </div>`;
 }
@@ -293,17 +372,23 @@ function seminarSidebar(s) {
   const pillar = PILLARS.find(p => p.id === s.pillar);
   const weekObj = WEEKS.find(w => w.week === s.week);
   const evalObj = EVAL_SUITES.find(e => e.id === s.evalSuite);
+  const unit = (typeof COURSE_UNITS !== 'undefined' && COURSE_UNITS[s.id]) || null;
   const doneStages = stageDoneCount(s.id);
   const resCount = countSessionResources(s);
   const relatedPapers = (s.research.papers || []).map(id => PAPERS.find(p => p.id === id)).filter(Boolean);
   const relatedDossiers = FRONTIER_DOSSIERS.filter(d => (d.linkedSessions || []).includes(s.id));
 
   return `<aside class="rightcol">
+    ${unit ? `<div class="panel">
+      <div class="label">University Provenance</div>
+      <p class="small lead"><strong>${esc(unit.badge)}</strong></p>
+      <p class="small muted lead">${resCount} direct university / paper / repo materials attached</p>
+    </div>` : ''}
+
     <div class="panel">
       <div class="label">7-Stage Mastery</div>
       <div class="stats"><span class="big">${doneStages}</span><span class="muted">/ 7 stages</span></div>
       ${meter(doneStages, 7)}
-      <p class="small muted lead">${resCount} curated deep-dive references &amp; ${relatedPapers.length} papers attached</p>
       <div class="stage-times">
         ${STAGE_DEFS.map(st => {
           const on = !!(data && data.stages && data.stages[s.id] && data.stages[s.id][st.num]);
