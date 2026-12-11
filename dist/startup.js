@@ -32,8 +32,9 @@
     && typeof PAPERS !== 'undefined' && typeof FRONTIER_DOSSIERS !== 'undefined'
     && typeof learningPath === 'function'
     && typeof SESSION_DEEP !== 'undefined' && typeof DEEP_RESOURCES !== 'undefined'
-    && typeof COURSE_UNITS !== 'undefined'
-    && SESSIONS.every(session => SESSION_DEEP[session.id] && COURSE_UNITS[session.id])
+    && typeof COURSE_UNITS !== 'undefined' && typeof QUALIFYING_GATES !== 'undefined'
+    && typeof SESSION_PACING !== 'undefined' && typeof NOTATION_ROSETTA !== 'undefined'
+    && SESSIONS.every(session => SESSION_DEEP[session.id] && COURSE_UNITS[session.id] && SESSION_PACING[session.id])
     && WEEKS.every(week => week.sessions.every(id => SESSIONS.some(s => s.id === id)));
   if (!ready) return recover();
 

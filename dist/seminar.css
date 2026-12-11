@@ -142,6 +142,31 @@
   color: white;
 }
 
+.further-reading-drawer {
+  margin-top: 16px;
+  padding: 10px 14px;
+  background: #F7FCFC;
+  border: 1px solid #D3EAEB;
+  border-radius: 10px;
+}
+.further-reading-drawer > summary {
+  margin-top: 0 !important;
+  font-size: 13px;
+  color: #385D67;
+}
+.reviewer-prompt-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding: 12px 14px;
+  background: #EDF9FA;
+  border: 1px solid #B7E2E5;
+  border-radius: 10px;
+}
+
 .stage-resources {
   margin-top: 18px;
   padding: 13px 15px;

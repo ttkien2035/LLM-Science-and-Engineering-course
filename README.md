@@ -1,6 +1,6 @@
 # LMSE Learning Studio — Large Model Science & Engineering
 
-A **20-week · 6-pillar · 40-session (~210 hours)** graduate-level self-study workbench for **Large Model Science & Engineering (LMSE)**, designed for practicing AI Scientists and ML Engineers transitioning from *Applied AI / LLM Application Engineering / Agentic RAG* to independent research and core model development (*Architecture, Scaling Science, GPU Systems, Post-Training, Reasoning, Agent Learning, and Frontier Autopsies*).
+A **24-week (6-month) · 6-pillar · 40-session (~275h Core + 115h Honors)** graduate-level self-study workbench for **Large Model Science & Engineering (LMSE)**, designed for practicing AI Scientists and ML Engineers transitioning from *Applied AI / LLM Application Engineering / Agentic RAG* to independent research and core model development (*Architecture, Scaling Science, GPU Systems, Post-Training, Reasoning, Agent Learning, and Frontier Autopsies*).
 
 ---
 
@@ -22,12 +22,13 @@ Optional companion explanations and reference implementations stay neatly collap
 `1. First Principles → 2. Deep Theory → 3. Research & Critique → 4. Implementation → 5. Experimentation → 6. Critical Evaluation → 7. Innovation Lab`
 
 ### Core Studio Features (`dist/`)
-- **40 Sessions / 20 Weeks / 6 Pillars**: 280 granular stage milestones, filterable by **Pillar** or by **University**, with **26 inline YouTube lecture players** and direct slide/chapter/assignment anchors.
-- **Practice Pipeline (`#pipeline`)**: Interactive **2-Act + 1-Bridge (`HF Weight Bridge`)** artifact lineage ensuring zero throwaway code across the 20 weeks.
+- **40 Sessions / 24 Weeks (6 Months) / 6 Pillars**: Realistic ~11–14h/week Core pace with dedicated 1-session sprints for Triton FlashAttention Fwd/Bwd, Distributed FSDP/TP, GRPO/DAPO RLVR, and Multi-Turn Agentic RL. Filterable by **Keyword Search**, **Pillar**, or **University**, with **26 inline YouTube lecture players** and strict visual hierarchy separating **Required Core (2–3 materials)** from collapsed **Optional Further Reading**.
+- **Session Pacing & 3 Qualifying Gates**: Every session is tagged **Foundation Build** (focus Stages 1–4 + `pytest` green) vs **Research & Experiment** (full 7-stage loop), anchored by 3 mandatory **Qualifying Gates** (End of Week 7, Week 12, and Week 19) plus a **Pre-Week 0 Readiness Check** and **Cross-University Notation Rosetta Stone**.
+- **Practice Pipeline (`#pipeline`)**: Interactive **2-Act + 1-Bridge (`HF Weight Bridge`)** artifact lineage ensuring zero throwaway code across all 24 weeks.
 - **Research & Critique (`#research`)**: 74 foundational and frontier papers (2003–2026) with **Section-by-Section Reading Maps** and a structured **ICLR/NeurIPS Peer-Review Form**.
 - **Frontier Radar (`#frontier`)**: 6 pre-built system & mechanism Autopsy Dossiers (*DeepSeek-V3, DeepSeek-R1, Qwen3, Gated DeltaNet & Titans/TTT, Native Sparse Attention, LLaDA & Recurrent-Depth*) plus a form to log custom future dossiers.
 - **Resource Library (`#library`)**: 102 curated university slides, videos, monographs, production reference codebases, assignments, and technical reports.
-- **Local Persistence & Backup (`#progress`)**: Automatically saves progress, lab notebooks, peer reviews, and custom dossiers to browser `localStorage` (`lmse.studio.v2`) with 1-click **Export / Import JSON** backup.
+- **Local Persistence, Markdown Notebook & Reviewer #2 Prompt (`#progress`)**: Automatically saves progress, Qualifying Gates, lab notes, peer reviews, and custom dossiers to browser `localStorage` (`lmse.studio.v2`), with 1-click **Export Research Notebook (`.md`)**, **Export / Import JSON**, and a copyable **External Adversarial Reviewer #2 Prompt**.
 - **Visual System**: Styled in **Pantone Color of the Year 2027 — Aqua Splash (`#85CED1`)** with **KaTeX** mathematical typesetting.
 
 ---
@@ -43,7 +44,7 @@ lmse-learning-studio/
 │   ├── startup.js             # Release integrity loader
 │   ├── style.css, seminar.css # Pantone 2027 Aqua Splash (#85CED1) theme
 │   └── data/
-│       ├── meta.js            # 6 Pillars, 20 Weeks, Pipeline Map, 3 Eval Suites
+│       ├── meta.js            # 6 Pillars, 24 Weeks, 3 Qualifying Gates, Rosetta Stone, Pipeline Map
 │       ├── course_units.js    # 40 primary university course unit mappings
 │       ├── resources_catalog.js # 102 curated academic & open-source references
 │       ├── pillar1.js..pillar6.js # 40 structured sessions
@@ -53,22 +54,23 @@ lmse-learning-studio/
 └── lmse-lab/                  # Unified PyTorch / Triton / pytest codebase
     ├── pyproject.toml
     ├── README.md
-    ├── lmse/                  # 12 subpackages + 15 starter stubs (W1 → W17)
-    └── tests/                 # 5 auto-graded CS336-style mathematical invariant suites
+    ├── lmse/                  # 12 subpackages + 34/34 complete starter stubs (W1 → W21)
+    ├── scripts/               # Zero-dependency synthetic data generators (MQAR, RLVR, Agentic)
+    └── tests/                 # 6 auto-graded CS336-style mathematical invariant suites
 ```
 
 ---
 
-## 3. 20-Week · 6-Pillar Curriculum Overview
+## 3. 24-Week (6-Month) · 6-Pillar Curriculum Overview
 
-| Pillar | Weeks | Core Focus | Artifacts Produced (`lmse-lab/`) |
+| Pillar | Weeks | Core Focus | Artifacts & Qualifying Gates (`lmse-lab/`) |
 |---|---|---|---|
 | **P1 · Architecture & Data Spine** | W1–W3 (S01–S06) | Info Theory & Z-Loss, Byte-BPE & BPB, QK-Norm & `SequenceMixer`, RoPE/YaRN, MinHash/LSH, RegMix | `bpe_tokenizer`, `ckpt_v0`, `data_v1` |
-| **P2 · Large Model Science** | W4–W7 (S07–S14) | AdamW/WSD, Muon & Spike Forensics, MLA, Aux-Loss-Free MoE, IsoFLOPs, $\mu$P, Induction Circuits & TopK SAEs | `trainer_v1`, `ckpt_mla/moe`, `LMSE-120M-Base`, `ckpt_sae` |
-| **P3 · GPU Systems & Inference** | W8–W10 (S15–S20) | Roofline, Triton FlashAttention Fwd+Bwd, Mini-FSDP, Megatron TP, FP8, **HF Weight Bridge (Qwen-Base)**, PagedKV, AWQ, Speculative Decoding | `triton_flash_attn`, `dist_engine`, `serving_engine_v1` |
-| **P4 · Post-Training, Reasoning & Agents** | W11–W15 (S21–S30) | Packed Base→Instruct SFT, LoRA/DoRA Forgetting, RM/Goodhart, DPO/SimPO, PPO→GRPO/DAPO/RLVR, `pass@k` & MC-PRM, Multi-Turn Agentic RL | `ckpt_sft`, `ckpt_rm/dpo`, `ckpt_reasoner`, `ckpt_prm`, `ckpt_agent` |
-| **P5 · Frontier Autopsies & Breakthroughs** | W16–W17 (S31–S34) | DeepSeek-V3/R1 vs Qwen3/Gemma-3/Kimi k1.5 Autopsies, Async Stale GRPO, Mamba-2/Gated DeltaNet/Titans/NSA, MTP/Recurrent-Depth/LLaDA | `autopsy_suite`, `frontier_blocks` |
-| **P6 · Research Capstone & Defense** | W18–W20 (S35–S40) | Gap Audit, Pre-Registered Proposal, Multi-Seed Paired Bootstrap, Ablation Forensics, 6–8 Page ICLR Paper & Adversarial Rebuttal | `capstone_paper` + `reproduce.sh` |
+| **P2 · Large Model Science** | W4–W7 (S07–S14) | AdamW/WSD, Muon & Spike Forensics, MLA, Aux-Loss-Free MoE, IsoFLOPs, $\mu$P, Induction Circuits & TopK SAEs | `trainer_v1`, `LMSE-120M-Base`, `ckpt_sae` → **Gate 1** |
+| **P3 · GPU Systems & Inference** | W8–W12 (S15–S20) | Dedicated sprints on Triton FlashAttn Fwd (W8), Bwd (W9), Mini-FSDP (W10), Megatron TP/FP8 (W11), then **HF Weight Bridge**, PagedKV, AWQ & SpecDec (W12) | `triton_flash_attn`, `dist_engine`, `serving_engine_v1` → **Gate 2** |
+| **P4 · Post-Training, Reasoning & Agents** | W13–W19 (S21–S30) | Packed Base→Instruct SFT & LoRA/DoRA (W13), RM/Goodhart & DPO/SimPO (W14), Dedicated sprints on PPO/GRPO (W15), DAPO/RLVR (W16), PRM/TTC (W17), Agent POMDP/RFT (W18), Multi-Turn Agentic GRPO (W19) | `ckpt_sft`, `ckpt_rm/dpo`, `ckpt_reasoner`, `ckpt_prm`, `ckpt_agent` → **Gate 3** |
+| **P5 · Frontier Autopsies & Breakthroughs** | W20–W21 (S31–S34) | DeepSeek-V3/R1 vs Qwen3/Gemma-3/Kimi k1.5 Autopsies, Async Stale GRPO, Mamba-2/Gated DeltaNet/Titans/NSA, MTP/Recurrent-Depth/LLaDA | `autopsy_suite`, `frontier_blocks` |
+| **P6 · Research Capstone & Defense** | W22–W24 (S35–S40) | Gap Audit, Pre-Registered Proposal, Multi-Seed Paired Bootstrap, Ablation Forensics, 6–8 Page ICLR Paper & Adversarial Rebuttal | `capstone_paper` + `reproduce.sh` |
 
 ---
 
@@ -79,8 +81,8 @@ lmse-learning-studio/
 - **Code Lab (`lmse-lab/`)**:
   - **Python 3.11+** and **Git**.
   - **Weeks 1–2 & All Mathematical Unit Tests**: Runs smoothly on **CPU** (Linux, Windows WSL2, or macOS).
-  - **Weeks 3–7 & Week 10**: Recommended 1× 16–24GB GPU (e.g., RTX 3090/4090) or on-demand cloud GPU.
-  - **Weeks 8–9 (Triton/FSDP/TP) & Weeks 11–19 (Qwen 1.5B–3B GRPO/Agent RL)**: Recommended Linux/WSL2 with an NVIDIA GPU (A100/H100/RTX 4090 via RunPod, Modal, or Lambda Labs).
+  - **Weeks 3–7 & Week 12**: Recommended 1× 16–24GB GPU (e.g., RTX 3090/4090) or on-demand cloud GPU.
+  - **Weeks 8–11 (Triton/FSDP/TP) & Weeks 13–23 (Qwen 1.5B–3B GRPO/Agent RL & Capstone)**: Recommended Linux/WSL2 with an NVIDIA GPU (A100/H100/RTX 4090 via RunPod, Modal, or Lambda Labs).
 
 ---
 
@@ -167,12 +169,17 @@ source .venv/bin/activate
 # Baseline invariants (passes immediately)
 pytest tests/test_invariants.py -v
 
+# Generate deterministic synthetic datasets in seconds (zero external downloads):
+python scripts/prepare_mqar.py --out data/mqar
+python scripts/prepare_verifiable_tasks.py --out data/rlvr_countdown
+python scripts/prepare_agent_corpus.py --out data/agent_bench
+
 # Auto-graded weekly invariant suites (Stanford CS336 style):
 pytest tests/test_w01_loss_bpe.py -v            # W1: Loss, Z-loss, Byte-BPE, BPB
 pytest tests/test_w02_w05_arch.py -v            # W2 & W5: Attention, RoPE, MLA, MoE
 pytest tests/test_w03_w06_science.py -v         # W3–W6: MinHash/LSH, Muon Newton-Schulz
-pytest tests/test_w08_w10_systems.py -v         # W8–W10: FlashAttn math, PagedKV CoW, SpecDec
-pytest tests/test_w11_w17_posttrain_agent.py -v # W11–W17: Packed SFT, DPO, GRPO, pass@k, Agent RL, DeltaNet
+pytest tests/test_w08_w10_systems.py -v         # W8–W12: FlashAttn math, PagedKV CoW, SpecDec
+pytest tests/test_w11_w17_posttrain_agent.py -v # W13–W21: Packed SFT, DPO, GRPO, pass@k, Agent RL, DeltaNet
 ```
 
 *(Unimplemented starter stubs raise `NotImplementedError("Implement in Week X Session Y...")` until your implementation satisfies each mathematical invariant).*

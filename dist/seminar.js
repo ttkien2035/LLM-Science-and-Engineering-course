@@ -61,7 +61,7 @@ function universityUnitHero(s) {
   return `<section class="uni-unit-hero" aria-label="Primary University Master Course Unit">
     <div class="uni-head">
       <div>
-        <span class="label">Primary University Course Unit · Study Directly From Original Syllabus</span>
+        <span class="label">Required Core · Primary University Course Unit (2–3 Must-Do Materials)</span>
         <div class="uni-pills">${uniPills}</div>
       </div>
       <span class="uni-badge-code">${esc(unit.badge)}</span>
@@ -122,24 +122,24 @@ function companionDrawer(heading, paragraphs, expandNotes) {
   </details>`;
 }
 
-function stageResourcesBlock(items, title = 'Primary Readings & Reference Codebases for This Stage') {
+function stageResourcesBlock(items, title = 'Optional Further Reading & Reference Codebases', expandNotes = false) {
   if (!Array.isArray(items) || !items.length) return '';
-  const cards = items.map(item => {
-    const res = typeof resolveResource === 'function' ? resolveResource(item.ref) : null;
-    if (!res) return '';
-    return `<a class="stage-res-card" href="${esc(res.url)}" rel="noopener noreferrer" target="_blank">
+  const resolved = items.map(item => ({
+    item,
+    res: typeof resolveResource === 'function' ? resolveResource(item.ref) : null
+  })).filter(x => x.res);
+  if (!resolved.length) return '';
+  const cards = resolved.map(({ item, res }) => `<a class="stage-res-card" href="${esc(res.url)}" rel="noopener noreferrer" target="_blank">
       <div class="stage-res-top">
         <span class="kind-badge kind-${kindSlug(res.kind)}">${esc(res.kind)}</span>
         <span class="stage-res-title">${esc(res.name)} ${ico('ext')}</span>
       </div>
       <p>${esc(item.note)}</p>
-    </a>`;
-  }).filter(Boolean).join('');
-  if (!cards) return '';
-  return `<div class="stage-resources">
-    <div class="stage-res-label">${esc(title)}</div>
-    <div class="stage-res-grid">${cards}</div>
-  </div>`;
+    </a>`).join('');
+  return `<details class="further-reading-drawer" ${expandNotes ? 'open' : ''}>
+    <summary>Optional Further Reading: ${esc(title)} <span class="muted small">(${resolved.length} ${resolved.length === 1 ? 'link' : 'links'} — reference only, do not let links distract from Required Core)</span></summary>
+    <div class="stage-res-grid" style="margin-top:11px">${cards}</div>
+  </details>`;
 }
 
 function courseSourceLine(ref) {
@@ -252,7 +252,7 @@ function learningPath(s) {
         <strong>Failure of Prior Paradigm</strong>
         <p>${esc(s.firstPrinciples.failureOfPrior)}</p>
       </div>
-      ${stageResourcesBlock(s1.resources, 'Stage 1 · Primary Conceptual Sources')}
+      ${stageResourcesBlock(s1.resources, 'Stage 1 · Conceptual References', expandNotes)}
       ${companionDrawer('Intuition & Historical Context', s1.commentary, expandNotes)}
     </section>
 
@@ -276,7 +276,7 @@ function learningPath(s) {
           <p class="lead"><strong>Worked Numerical Check:</strong> ${esc(s.deepTheory.workedExample)}</p>
         </details>
       </div>
-      ${stageResourcesBlock(s2.resources, 'Stage 2 · Official Lecture Slides & Mathematical Monographs')}
+      ${stageResourcesBlock(s2.resources, 'Stage 2 · Slides & Mathematical Monographs', expandNotes)}
       ${companionDrawer('Step-by-Step Derivation & Term-by-Term Analysis', [...(s.deepTheory.derivation || []), ...(s2.termByTerm || [])], expandNotes)}
     </section>
 
@@ -291,7 +291,7 @@ function learningPath(s) {
         <p>${esc(s.research.critiquePrompt)}</p>
       </div>
       ${(s.research.sourceRefs || []).length ? `<h3>Course Anchors</h3>${s.research.sourceRefs.map(courseSourceLine).join('')}` : ''}
-      ${stageResourcesBlock(s3.resources, 'Stage 3 · Additional Surveys & Technical Reports')}
+      ${stageResourcesBlock(s3.resources, 'Stage 3 · Additional Surveys & Technical Reports', expandNotes)}
       ${companionDrawer('Literature Synthesis & Unresolved Tensions', s3.synthesis, expandNotes)}
     </section>
 
@@ -309,7 +309,7 @@ function learningPath(s) {
         <summary>Target Interface Signature</summary>
         <pre><code>${esc(s.implementation.snippet)}</code></pre>
       </details>
-      ${stageResourcesBlock(s4.resources, 'Stage 4 · Production Open-Source Reference Codebases')}
+      ${stageResourcesBlock(s4.resources, 'Stage 4 · Production Open-Source Codebases', expandNotes)}
       ${companionDrawer('Tensor Layout & Autograd Walkthrough', s4.walkthrough, expandNotes)}
       ${s4.fullSnippet ? `<details class="companion-drawer" ${expandNotes ? 'open' : ''}>
         <summary>Reference Solution Code <span class="muted small">(expand only after attempting the university assignment yourself)</span></summary>
@@ -333,7 +333,7 @@ function learningPath(s) {
       <div class="chip-row"><strong>Baselines:</strong> ${baselinesList}</div>
       <h3>Ablation Matrix</h3>
       <p>${esc(s.experimentation.ablationMatrix)}</p>
-      ${stageResourcesBlock(s5.resources, 'Stage 5 · Official Benchmarks, Profilers & Datasets')}
+      ${stageResourcesBlock(s5.resources, 'Stage 5 · Official Benchmarks, Profilers & Datasets', expandNotes)}
       ${companionDrawer('Expected Curves & Healthy vs Broken Telemetry', s5.protocol, expandNotes)}
     </section>
 
@@ -345,7 +345,11 @@ function learningPath(s) {
         <strong>Evidence Deliverable</strong>
         <p>${esc(s.criticalEval.deliverable)}</p>
       </div>
-      ${stageResourcesBlock(s6.resources, 'Stage 6 · Statistical & Evaluation Methodology Guides')}
+      <div class="reviewer-prompt-bar">
+        <span class="small">Break self-review confirmation bias: paste your raw JSONL logs into an external peer/LLM reviewer.</span>
+        <button type="button" class="btn" data-copy-reviewer="1">Copy External Reviewer #2 Prompt</button>
+      </div>
+      ${stageResourcesBlock(s6.resources, 'Stage 6 · Statistical & Evaluation Guides', expandNotes)}
       ${companionDrawer('Reviewer #2 Confound Deep-Dive', s6.reviewerCommentary, expandNotes)}
     </section>
 
@@ -362,7 +366,7 @@ function learningPath(s) {
         <div class="label">Pre-Experiment Prediction Challenge</div>
         <p>${esc(s.innovation.predictionPrompt)}</p>
       </div>
-      ${stageResourcesBlock(s7.resources, 'Stage 7 · Frontier Follow-Up Papers & Live Repos')}
+      ${stageResourcesBlock(s7.resources, 'Stage 7 · Frontier Follow-Up Papers & Repos', expandNotes)}
       ${companionDrawer('1-Day Prototype & Falsification Blueprint', s7.blueprint, expandNotes)}
     </section>
   </div>`;
@@ -370,9 +374,10 @@ function learningPath(s) {
 
 function seminarSidebar(s) {
   const pillar = PILLARS.find(p => p.id === s.pillar);
-  const weekObj = WEEKS.find(w => w.week === s.week);
+  const weekObj = WEEKS.find(w => w.sessions.includes(s.id)) || WEEKS.find(w => w.week === s.week);
   const evalObj = EVAL_SUITES.find(e => e.id === s.evalSuite);
   const unit = (typeof COURSE_UNITS !== 'undefined' && COURSE_UNITS[s.id]) || null;
+  const pacing = (typeof SESSION_PACING !== 'undefined' && SESSION_PACING[s.id]) || null;
   const doneStages = stageDoneCount(s.id);
   const resCount = countSessionResources(s);
   const relatedPapers = (s.research.papers || []).map(id => PAPERS.find(p => p.id === id)).filter(Boolean);
@@ -380,9 +385,11 @@ function seminarSidebar(s) {
 
   return `<aside class="rightcol">
     ${unit ? `<div class="panel">
-      <div class="label">University Provenance</div>
+      <div class="label">University Provenance &amp; Pacing</div>
       <p class="small lead"><strong>${esc(unit.badge)}</strong></p>
-      <p class="small muted lead">${resCount} direct university / paper / repo materials attached</p>
+      ${pacing ? `<p class="small lead"><span class="type-badge ${pacing.type === 'Foundation Build' ? 'build' : 'research'}">${esc(pacing.type)}</span> <strong>${pacing.coreHours}h Core</strong> <span class="muted">(+${pacing.honorsHours}h Honors)</span></p>
+      <p class="small muted">${esc(pacing.focusStages)}</p>` : ''}
+      <p class="small muted lead">${resCount} curated university / paper / repo materials attached</p>
     </div>` : ''}
 
     <div class="panel">

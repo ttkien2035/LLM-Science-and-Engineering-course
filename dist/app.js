@@ -1,10 +1,28 @@
 'use strict';
 
 const main = document.querySelector('main');
+const sessionWeek = sid => {
+  const w = WEEKS.find(x => x.sessions.includes(sid));
+  return w ? w.week : 1;
+};
+
 const lessons = SESSIONS.slice().sort((a, b) => a.id - b.id).map(s => {
-  const w = WEEKS.find(x => x.week === s.week);
-  return { ...s, weekTitle: w ? w.title : '', act: w ? w.act : '' };
+  const w = WEEKS.find(x => x.sessions.includes(s.id)) || WEEKS.find(x => x.week === s.week);
+  const p = typeof SESSION_PACING !== 'undefined' ? SESSION_PACING[s.id] : null;
+  return {
+    ...s,
+    week: w ? w.week : s.week,
+    weekTitle: w ? w.title : '',
+    act: w ? w.act : '',
+    sessionType: p ? p.type : 'Research & Experiment',
+    coreHours: p ? p.coreHours : s.hours,
+    honorsHours: p ? p.honorsHours : 2,
+    focusStages: p ? p.focusStages : ''
+  };
 });
+
+const totalCoreHours = lessons.reduce((acc, l) => acc + (l.coreHours || 0), 0);
+const totalHonorsHours = lessons.reduce((acc, l) => acc + (l.honorsHours || 0), 0);
 
 const navs = [
   ['home', 'Overview', 'grid'],
@@ -38,6 +56,7 @@ const STORAGE_KEY = 'lmse.studio.v2';
 let data = {
   done: {},
   stages: {},
+  gates: {},
   notes: {},
   read: {},
   reviews: {},
@@ -55,7 +74,7 @@ try {
   failed = true;
 }
 
-for (const k of ['done', 'stages', 'notes', 'read', 'reviews', 'dossierNotes']) {
+for (const k of ['done', 'stages', 'gates', 'notes', 'read', 'reviews', 'dossierNotes']) {
   if (!data[k] || typeof data[k] !== 'object' || Array.isArray(data[k])) data[k] = {};
 }
 if (!Array.isArray(data.customDossiers)) data.customDossiers = [];
@@ -95,12 +114,14 @@ function sessionRow(l) {
   const stCount = stageDoneCount(l.id);
   const unit = typeof COURSE_UNITS !== 'undefined' ? COURSE_UNITS[l.id] : null;
   const dots = STAGE_DEFS.map(st => `<i class="sdot ${data.stages[l.id] && data.stages[l.id][st.num] ? 'on' : ''}" title="${esc(st.title)}"></i>`).join('');
+  const isBuild = l.sessionType === 'Foundation Build';
   return `<a class="row" href="#lesson/${l.id}">
     <span class="statusdot ${data.done[l.id] ? 'done' : ''}" aria-label="${data.done[l.id] ? 'Completed' : 'Incomplete'}"></span>
     <div class="row-body">
-      <small>Session ${label(l.id)} · ${l.hours}h · ${esc(l.evalSuite)} · ${stCount}/7 stages</small>
+      <small>Session ${label(l.id)} · ${l.coreHours}h Core (+${l.honorsHours}h Honors) · ${esc(l.evalSuite)} · ${stCount}/7 stages</small>
       <strong>${esc(l.title)}</strong>
       <div class="row-meta">
+        <span class="type-badge ${isBuild ? 'build' : 'research'}">${esc(l.sessionType)}</span>
         ${unit ? `<span class="uni-row-badge">${esc(unit.badge)}</span>` : ''}
         <span class="artifact-mini">${esc(l.artifactOut)}</span>
         <span class="stage-dots" aria-label="${stCount} of 7 stages completed">${dots}</span>
@@ -112,14 +133,36 @@ function sessionRow(l) {
 
 function weekHead(w) {
   const doneCount = w.sessions.filter(sid => data.done[sid]).length;
+  const totalInWeek = w.sessions.length;
+  const coreSum = w.sessions.reduce((acc, sid) => {
+    const l = lessons.find(x => x.id === sid);
+    return acc + (l ? l.coreHours : 0);
+  }, 0);
   const p = PILLARS.find(x => x.id === w.pillar);
   return `<span class="num" style="--pcol:${p ? p.color : '#5954d6'}">${label(w.week)}</span>
     <div>
-      <div class="week-top">${pillarBadge(w.pillar)} <span class="act-badge ${w.act.toLowerCase().replace(/\s+/g, '')}">${esc(w.act)}</span></div>
+      <div class="week-top">${pillarBadge(w.pillar)} <span class="act-badge ${w.act.toLowerCase().replace(/\s+/g, '')}">${esc(w.act)}</span>${totalInWeek === 1 ? ' <span class="sprint-pill">Dedicated Sprint</span>' : ''}</div>
       <div class="week-title">${esc(w.title)}</div>
-      <small>Week ${w.week} · ${doneCount}/2 sessions · ${esc(w.summary)}</small>
+      <small>Week ${w.week} · ${doneCount}/${totalInWeek} ${totalInWeek === 1 ? 'session' : 'sessions'} · ~${coreSum}h Core · ${esc(w.summary)}</small>
     </div>
     <span class="end">${ico('chev')}</span>`;
+}
+
+function gateCard(g) {
+  const passed = !!(data.gates && data.gates[g.id]);
+  return `<div class="gate-card ${passed ? 'passed' : ''}">
+    <div class="gate-top">
+      <div>
+        <span class="gate-code">${esc(g.code)}</span>
+        <h3>${esc(g.title)}</h3>
+        <span class="artifact-mini">Artifact Lock: ${esc(g.targetArtifact)}</span>
+      </div>
+      <button type="button" class="stage-toggle ${passed ? 'on' : ''}" data-gate="${esc(g.id)}" aria-pressed="${passed}">
+        ${ico('check')} ${passed ? 'Gate Passed' : 'Mark Gate Passed'}
+      </button>
+    </div>
+    <ul class="compact">${g.criteria.map(c => `<li>${esc(c)}</li>`).join('')}</ul>
+  </div>`;
 }
 
 function home() {
@@ -135,7 +178,7 @@ function home() {
         <div class="actions">
           ${btn('lesson/' + l.id, ico('play') + ' ' + start, true)}
           ${btn('pipeline', ico('git') + ' Practice Pipeline')}
-          <span class="meta">20 weeks · 6 pillars · 40 sessions · ~210 hours</span>
+          <span class="meta">24 weeks (6 months) · 40 sessions · ~${totalCoreHours}h Core (+${totalHonorsHours}h Honors) · 3 Qualifying Gates</span>
         </div>
       </div>
     </section>
@@ -144,7 +187,7 @@ function home() {
       <section>
         <div class="section-head">
           <h2>6-Pillar Master Architecture</h2>
-          <a class="textlink" href="#road">View all 20 weeks</a>
+          <a class="textlink" href="#road">View all 24 weeks</a>
         </div>
         <div class="pillar-grid">
           ${PILLARS.map(p => {
@@ -195,26 +238,32 @@ function home() {
 
 let activePillarFilter = 'all';
 let activeUniFilter = 'all';
+let activeRoadQuery = '';
 
-function roadmap(param) {
-  let openWeek = nextSession().week;
-  if (typeof param === 'string' && param.startsWith('p')) {
-    const pid = Number(param.slice(1));
-    if (pid >= 1 && pid <= 6) { activePillarFilter = pid; activeUniFilter = 'all'; }
-  } else if (Number(param) >= 1 && Number(param) <= 20) {
-    openWeek = Number(param);
-    const w = WEEKS.find(x => x.week === openWeek);
-    if (w) { activePillarFilter = 'all'; activeUniFilter = 'all'; }
-  }
+function matchRoadQuery(sid, w) {
+  const q = activeRoadQuery.trim().toLowerCase();
+  if (!q) return true;
+  const l = lessons.find(x => x.id === sid);
+  if (!l) return false;
+  const unit = typeof COURSE_UNITS !== 'undefined' ? COURSE_UNITS[sid] : null;
+  const hay = [
+    's' + label(l.id),
+    'week ' + l.week,
+    l.title,
+    w ? w.title : '',
+    w ? w.summary : '',
+    l.sessionType,
+    l.artifactOut,
+    l.implementation ? l.implementation.modulePath : '',
+    l.deepTheory ? l.deepTheory.equations : '',
+    l.firstPrinciples ? l.firstPrinciples.hook : '',
+    unit ? unit.badge : '',
+    unit ? (unit.universities || []).join(' ') : ''
+  ].join(' ').toLowerCase();
+  return hay.includes(q);
+}
 
-  const filterBtns = [
-    `<button type="button" class="filter-chip ${activePillarFilter === 'all' ? 'active' : ''}" data-pfilter="all">All 20 Weeks</button>`,
-    ...PILLARS.map(p => `<button type="button" class="filter-chip ${activePillarFilter === p.id ? 'active' : ''}" data-pfilter="${p.id}" style="--pcol:${p.color}">${esc(p.code)} · W${p.weeks.match(/\d+–\d+/)[0]}</button>`)
-  ].join('');
-
-  const uniList = ['all', 'Stanford CS336', 'Stanford CS224R', 'Tsinghua IIIS', 'Peking University', 'MIT', 'UC Berkeley', 'DeepMind'];
-  const uniBtns = uniList.map(u => `<button type="button" class="filter-chip uni-chip ${activeUniFilter === u ? 'active' : ''}" data-ufilter="${esc(u)}">${u === 'all' ? 'All Universities' : esc(u)}</button>`).join('');
-
+function renderRoadWeeks(openWeek) {
   const matchUni = sid => {
     if (activeUniFilter === 'all') return true;
     const unit = typeof COURSE_UNITS !== 'undefined' ? COURSE_UNITS[sid] : null;
@@ -224,26 +273,90 @@ function roadmap(param) {
 
   const visibleWeeks = WEEKS.filter(w => {
     const okPillar = activePillarFilter === 'all' || w.pillar === activePillarFilter;
-    const okUni = w.sessions.some(matchUni);
-    return okPillar && okUni;
+    const okSess = w.sessions.some(sid => matchUni(sid) && matchRoadQuery(sid, w));
+    return okPillar && okSess;
   });
 
-  return page('20-Week Master Curriculum', 'Filter by Pillar or directly by University Course (Stanford CS336, CS224R, Tsinghua IIIS, Peking University, MIT, UC Berkeley, DeepMind).') +
-    `<div class="chip-bar" role="group" aria-label="Filter curriculum by pillar">${filterBtns}</div>
+  if (!visibleWeeks.length) {
+    return '<p class="empty">No sessions match this keyword or filter. Try searching GRPO, MLA, YaRN, Triton, k3, or DeltaNet.</p>';
+  }
+
+  const isFiltered = activePillarFilter !== 'all' || activeUniFilter !== 'all' || !!activeRoadQuery.trim();
+  return visibleWeeks.map(w => {
+    const wSessions = w.sessions
+      .filter(sid => matchUni(sid) && matchRoadQuery(sid, w))
+      .map(id => lessons.find(l => l.id === id))
+      .filter(Boolean);
+    const isOpen = isFiltered || w.week === openWeek;
+    const gate = !isFiltered && typeof QUALIFYING_GATES !== 'undefined'
+      ? QUALIFYING_GATES.find(g => g.afterWeek === w.week)
+      : null;
+    return `<div class="week"><details ${isOpen ? 'open' : ''}>
+      <summary class="weeklink">${weekHead(w)}</summary>
+      ${wSessions.map(sessionRow).join('')}
+    </details></div>${gate ? gateCard(gate) : ''}`;
+  }).join('');
+}
+
+function roadmap(param) {
+  let openWeek = nextSession().week;
+  if (typeof param === 'string' && param.startsWith('p')) {
+    const pid = Number(param.slice(1));
+    if (pid >= 1 && pid <= 6) { activePillarFilter = pid; activeUniFilter = 'all'; }
+  } else if (Number(param) >= 1 && Number(param) <= WEEKS.length) {
+    openWeek = Number(param);
+    const w = WEEKS.find(x => x.week === openWeek);
+    if (w) { activePillarFilter = 'all'; activeUniFilter = 'all'; }
+  }
+
+  const filterBtns = [
+    `<button type="button" class="filter-chip ${activePillarFilter === 'all' ? 'active' : ''}" data-pfilter="all">All 24 Weeks</button>`,
+    ...PILLARS.map(p => `<button type="button" class="filter-chip ${activePillarFilter === p.id ? 'active' : ''}" data-pfilter="${p.id}" style="--pcol:${p.color}">${esc(p.code)} · W${p.weeks.match(/\d+–\d+/)[0]}</button>`)
+  ].join('');
+
+  const uniList = ['all', 'Stanford CS336', 'Stanford CS224R', 'Tsinghua IIIS', 'Peking University', 'MIT', 'UC Berkeley', 'DeepMind'];
+  const uniBtns = uniList.map(u => `<button type="button" class="filter-chip uni-chip ${activeUniFilter === u ? 'active' : ''}" data-ufilter="${esc(u)}">${u === 'all' ? 'All Universities' : esc(u)}</button>`).join('');
+
+  const rosettaRows = (typeof NOTATION_ROSETTA !== 'undefined' ? NOTATION_ROSETTA : []).map(r => `
+    <tr>
+      <td><strong>${esc(r.concept)}</strong></td>
+      <td><code>${esc(r.cs336)}</code></td>
+      <td><code>${esc(r.deepmind)}</code></td>
+      <td><code>${esc(r.pku)}</code></td>
+      <td><code>${esc(r.deepseek)}</code></td>
+      <td class="small muted">${esc(r.notes)}</td>
+    </tr>`).join('');
+
+  const readinessItems = (typeof WEEK0_READINESS !== 'undefined' ? WEEK0_READINESS : []).map(item => `
+    <li><strong>${esc(item.area)}:</strong> ${esc(item.check)} <span class="muted small">(${esc(item.refresher)})</span></li>`).join('');
+
+  return page('24-Week (6-Month) Master Curriculum', 'Realistic ~11–14h/week Core pace with dedicated full-week sprints on Triton kernels, Distributed systems, RLVR, and Agentic RL — plus 3 Qualifying Gates.') +
+    `<div class="filters road-search-row">
+      <input id="roadquery" type="search" value="${esc(activeRoadQuery)}" aria-label="Search sessions by keyword" placeholder="Quick jump by topic, equation, or module (e.g. GRPO, MLA, YaRN, Triton, k3, DeltaNet)…">
+    </div>
+    <div class="chip-bar" role="group" aria-label="Filter curriculum by pillar">${filterBtns}</div>
     <div class="chip-bar uni-bar" role="group" aria-label="Filter curriculum by university">${uniBtns}</div>
-    <div class="weekgrid">
-      ${visibleWeeks.map(w => {
-        const wSessions = w.sessions.filter(matchUni).map(id => lessons.find(l => l.id === id)).filter(Boolean);
-        const isOpen = activePillarFilter !== 'all' || activeUniFilter !== 'all' || w.week === openWeek;
-        return `<div class="week"><details ${isOpen ? 'open' : ''}>
-          <summary class="weeklink">${weekHead(w)}</summary>
-          ${wSessions.map(sessionRow).join('')}
-        </details></div>`;
-      }).join('')}
+    <div class="weekgrid" id="roadlist" data-open-week="${openWeek}">
+      ${renderRoadWeeks(openWeek)}
     </div>
     <details class="panel prep">
+      <summary>Pre-Week 0 Math, PyTorch &amp; GPU Readiness Self-Check</summary>
+      <p class="small muted">Verify these four foundations before Week 1 so every university lecture lands smoothly:</p>
+      <ul class="compact">${readinessItems}</ul>
+    </details>
+    <details class="panel prep">
+      <summary>Cross-University Notation Rosetta Stone (Stanford CS336 ↔ DeepMind ↔ PKU ↔ DeepSeek)</summary>
+      <p class="small muted">Different top universities reuse symbols like <code>H</code>, <code>L</code>, and <code>N</code> differently. Keep this translation table handy when switching lectures:</p>
+      <div class="table-wrap">
+        <table class="assumptions-table">
+          <thead><tr><th>Concept</th><th>Stanford CS336</th><th>DeepMind Scaling Book</th><th>PKU / Tsinghua</th><th>DeepSeek</th><th>Pitfall / Note</th></tr></thead>
+          <tbody>${rosettaRows}</tbody>
+        </table>
+      </div>
+    </details>
+    <details class="panel prep">
       <summary>Unified Codebase &amp; Cloud Compute Guide (<code>lmse-lab/</code>)</summary>
-      <p><strong>Weeks 1–7 &amp; 10:</strong> Runs comfortably on 1× 24GB GPU (RTX 3090/4090) for 5M–120M models, IsoFLOPs scaling, μP Coordinate Checks, TopK SAEs, and PagedKV/AWQ/SpecDec. <strong>Weeks 8–9 &amp; 11–19:</strong> Rent cloud 1× A100/H100 (plus a 2-hour 2–4× GPU burst in W9) for Triton FlashAttention Fwd+Bwd, FSDP/TP, and Qwen-1.5B/3B GRPO/Agent RL (~$150–$300 total).</p>
+      <p><strong>Weeks 1–7 &amp; 12:</strong> Runs comfortably on 1× 24GB GPU (RTX 3090/4090) for 5M–120M models, IsoFLOPs scaling, μP Coordinate Checks, TopK SAEs, and PagedKV/AWQ/SpecDec. <strong>Weeks 8–11 &amp; 13–23:</strong> Rent cloud 1× A100/H100 (plus a 2-hour 2–4× GPU burst in W10–W11) for Triton FlashAttention Fwd+Bwd, FSDP/TP, and Qwen-1.5B/3B GRPO/Agent RL (~$150–$300 total). Use <code>lmse-lab/scripts/</code> to generate deterministic synthetic datasets in seconds.</p>
     </details>`;
 }
 
@@ -274,6 +387,12 @@ function pipelineView() {
       `).join('')}
     </div>
     <section class="spaced">
+      <div class="section-head"><h2>3 Qualifying Gates (Mandatory Exit Audits)</h2></div>
+      <div class="gate-stack">
+        ${(typeof QUALIFYING_GATES !== 'undefined' ? QUALIFYING_GATES : []).map(gateCard).join('')}
+      </div>
+    </section>
+    <section class="spaced">
       <div class="section-head"><h2>3 Persistent Evaluation Harnesses (<code>lmse/eval/</code>)</h2></div>
       <div class="resources">
         ${EVAL_SUITES.map(e => `
@@ -292,11 +411,12 @@ function pipelineView() {
 function lessonView(l) {
   const completed = !!data.done[l.id];
   const pillar = PILLARS.find(p => p.id === l.pillar);
+  const isBuild = l.sessionType === 'Foundation Build';
   return `<a class="textlink back" href="#road/${l.week}">Curriculum / Week ${l.week} (${esc(l.act)})</a>
     <div class="pagehead">
-      <div class="week-top">${pillarBadge(l.pillar)} <span class="label">Session ${label(l.id)} / 40 · ${l.hours} hours</span></div>
+      <div class="week-top">${pillarBadge(l.pillar)} <span class="type-badge ${isBuild ? 'build' : 'research'}">${esc(l.sessionType)}</span> <span class="label">Session ${label(l.id)} / 40 · ${l.coreHours}h Core (+${l.honorsHours}h Honors)</span></div>
       <h1>${esc(l.title)}</h1>
-      <p>Week ${l.week}: ${esc(l.weekTitle)}</p>
+      <p>Week ${l.week} of 24: ${esc(l.weekTitle)}</p>
     </div>
     <div class="lesson-layout">
       <article class="lesson-card" style="--pcol:${pillar ? pillar.color : '#5954d6'}">
@@ -455,7 +575,7 @@ function filterPapers() {
     return `<a class="resource" href="#paper/${esc(p.id)}">
       <span class="mini-ico">${ico(data.read[p.id] ? 'check' : 'flask')}</span>
       <div>
-        <small><span class="tier-inline ${p.tier === 'Frontier' ? 'frontier' : ''}">${esc(p.tier)}</span> · W${p.week} / S${label(p.session)} · ${esc(p.venue)} ${p.year}${scoreStr}</small>
+        <small><span class="tier-inline ${p.tier === 'Frontier' ? 'frontier' : ''}">${esc(p.tier)}</span> · W${sessionWeek(p.session)} / S${label(p.session)} · ${esc(p.venue)} ${p.year}${scoreStr}</small>
         <b>${esc(p.title)}</b>
         <small>${esc(p.authors)} — ${data.read[p.id] ? 'Reviewed' : 'Open Review Workbench'}</small>
       </div>
@@ -476,7 +596,7 @@ function paperView(p) {
   }
   return `<a class="back textlink" href="#research">Research &amp; Critique</a>
     <div class="pagehead">
-      <span class="label">${esc(p.tier)} · Week ${p.week} · Session ${label(p.session)} · ${esc(p.venue)} ${p.year}</span>
+      <span class="label">${esc(p.tier)} · Week ${sessionWeek(p.session)} · Session ${label(p.session)} · ${esc(p.venue)} ${p.year}</span>
       <h1 lang="en">${esc(p.title)}</h1>
       <p>${esc(p.authors)}</p>
     </div>
@@ -605,10 +725,78 @@ function filterLib() {
   }).join('') || '<p class="empty">No resources match this search.</p>';
 }
 
+function buildResearchNotebookMarkdown() {
+  const today = new Date().toISOString().slice(0, 10);
+  const gatesPassed = (typeof QUALIFYING_GATES !== 'undefined' ? QUALIFYING_GATES : []).filter(g => data.gates && data.gates[g.id]).length;
+  const revPapers = PAPERS.filter(p => data.read[p.id] || (data.reviews[p.id] && Object.values(data.reviews[p.id]).some(Boolean)));
+  const lines = [
+    `# LMSE Research Notebook (${today})`,
+    '',
+    `- **Sessions Completed:** ${count()} / ${lessons.length}`,
+    `- **7-Stage Milestones:** ${totalStagesDone()} / ${lessons.length * 7}`,
+    `- **Qualifying Gates Passed:** ${gatesPassed} / ${(typeof QUALIFYING_GATES !== 'undefined' ? QUALIFYING_GATES.length : 3)}`,
+    `- **Papers Audited:** ${PAPERS.filter(p => data.read[p.id]).length} / ${PAPERS.length}`,
+    `- **Custom Frontier Dossiers:** ${data.customDossiers.length}`,
+    '',
+    '## Qualifying Gates',
+    ''
+  ];
+  for (const g of (typeof QUALIFYING_GATES !== 'undefined' ? QUALIFYING_GATES : [])) {
+    const ok = !!(data.gates && data.gates[g.id]);
+    lines.push(`- [${ok ? 'x' : ' '}] **${g.code} — ${g.title}** (\`${g.targetArtifact}\`)`);
+  }
+  lines.push('', '## Session Lab Notes & Progress', '');
+  const activeSessions = lessons.filter(l => data.done[l.id] || stageDoneCount(l.id) > 0 || (data.notes[l.id] && data.notes[l.id].trim()));
+  if (!activeSessions.length) {
+    lines.push('_No session notes recorded yet._');
+  } else {
+    for (const l of activeSessions) {
+      lines.push(`### S${label(l.id)} (Week ${l.week}) — ${l.title}`);
+      lines.push(`- Status: ${data.done[l.id] ? 'Completed' : 'In Progress'} (${stageDoneCount(l.id)}/7 stages) | Artifact: \`${l.artifactOut}\``);
+      if (data.notes[l.id] && data.notes[l.id].trim()) {
+        lines.push('', data.notes[l.id].trim());
+      }
+      lines.push('');
+    }
+  }
+  lines.push('## ICLR / NeurIPS Paper Reviews', '');
+  if (!revPapers.length) {
+    lines.push('_No paper reviews recorded yet._');
+  } else {
+    for (const p of revPapers) {
+      const r = data.reviews[p.id] || {};
+      lines.push(`### ${p.title} (${p.venue} ${p.year})`);
+      lines.push(`- Status: ${data.read[p.id] ? 'Reviewed' : 'Draft'} | Soundness: ${r.soundness || 'N/A'}/5 | Confidence: ${r.confidence || 'N/A'}/5 | URL: ${p.url}`);
+      if (r.evidence) lines.push(`- **Strongest Evidence:** ${r.evidence.trim()}`);
+      if (r.weaknesses) lines.push(`- **Weaknesses / Threats to Validity:** ${r.weaknesses.trim()}`);
+      if (r.ablations) lines.push(`- **Missing Ablations:** ${r.ablations.trim()}`);
+      if (r.reproNotes) lines.push(`- **Replication Notes:** ${r.reproNotes.trim()}`);
+      lines.push('');
+    }
+  }
+  lines.push('## Frontier Radar Autopsy Notes', '');
+  const annotatedDossiers = allDossiers().filter(d => d.custom || (data.dossierNotes[d.id] && data.dossierNotes[d.id].trim()));
+  if (!annotatedDossiers.length) {
+    lines.push('_No Frontier Radar autopsy notes recorded yet._');
+  } else {
+    for (const d of annotatedDossiers) {
+      lines.push(`### ${d.name} (${d.org}, ${d.year})`);
+      if (d.url) lines.push(`- Source: ${d.url}`);
+      lines.push(`- Summary: ${d.summary}`);
+      if (data.dossierNotes[d.id] && data.dossierNotes[d.id].trim()) {
+        lines.push('', data.dossierNotes[d.id].trim());
+      }
+      lines.push('');
+    }
+  }
+  return lines.join('\n');
+}
+
 function progressView() {
   const revCount = PAPERS.filter(p => data.read[p.id]).length;
   const stDone = totalStagesDone();
-  return page('Mastery Progress & JSON Backup', 'All session states, 7-stage checkoffs, lab notes, ICLR paper reviews, and custom Frontier Radar dossiers live locally and can be exported/restored anytime.') +
+  const gatesDone = (typeof QUALIFYING_GATES !== 'undefined' ? QUALIFYING_GATES : []).filter(g => data.gates && data.gates[g.id]).length;
+  return page('Mastery Progress, Research Notebook & Backup', 'All session states, 7-stage checkoffs, 3 Qualifying Gates, lab notes, ICLR paper reviews, and custom Frontier dossiers live locally. Export full JSON backups or a clean Markdown Research Notebook.') +
     `<div class="panel">
       <div class="stats-row">
         <div>
@@ -620,18 +808,28 @@ function progressView() {
           <div class="stats"><b class="big">${stDone}</b><span class="muted">/ 280</span></div>
         </div>
         <div>
-          <span class="label">Papers Audited</span>
-          <div class="stats"><b class="big">${revCount}</b><span class="muted">/ ${PAPERS.length}</span></div>
+          <span class="label">Qualifying Gates</span>
+          <div class="stats"><b class="big">${gatesDone}</b><span class="muted">/ 3</span></div>
         </div>
         <div>
-          <span class="label">Custom Dossiers</span>
-          <div class="stats"><b class="big">${data.customDossiers.length}</b><span class="muted">saved</span></div>
+          <span class="label">Papers Audited</span>
+          <div class="stats"><b class="big">${revCount}</b><span class="muted">/ ${PAPERS.length}</span></div>
         </div>
       </div>
       ${meter(stDone, 280)}
       <div class="actions">
-        <button type="button" class="btn primary" id="export-json">Export Backup JSON</button>
+        <button type="button" class="btn primary" id="export-md">Export Research Notebook (.md)</button>
+        <button type="button" class="btn" id="export-json">Export Backup JSON</button>
         <label class="btn" style="cursor:pointer">Import Backup JSON<input type="file" id="import-json" accept="application/json" hidden></label>
+      </div>
+    </div>
+
+    <div class="panel spaced">
+      <h2>External Adversarial Reviewer #2 Prompt</h2>
+      <p class="small muted">Avoid self-review confirmation bias: copy this strict ICLR/NeurIPS audit prompt and paste it alongside your raw experiment JSONL logs and seed tables into a fresh LLM or peer review thread.</p>
+      <pre class="reviewer-pre"><code>${esc(typeof EXTERNAL_REVIEWER_PROMPT !== 'undefined' ? EXTERNAL_REVIEWER_PROMPT : '')}</code></pre>
+      <div class="actions">
+        <button type="button" class="btn primary" data-copy-reviewer="1">Copy Reviewer #2 Prompt</button>
       </div>
     </div>
 
@@ -744,6 +942,12 @@ window.addEventListener('load', () => renderMath(main));
 
 main.addEventListener('input', e => {
   const el = e.target;
+  if (el.id === 'roadquery') {
+    activeRoadQuery = el.value;
+    const list = document.querySelector('#roadlist');
+    if (list) list.innerHTML = renderRoadWeeks(Number(list.dataset.openWeek) || nextSession().week);
+    return;
+  }
   if (el.id === 'query') filterLib();
   if (el.id === 'paperquery') filterPapers();
   if (el.id === 'frontierquery') filterFrontier();
@@ -780,7 +984,7 @@ main.addEventListener('change', e => {
       try {
         const parsed = JSON.parse(String(reader.result || '{}'));
         if (!parsed || typeof parsed !== 'object') throw new Error('Invalid');
-        for (const k of ['done', 'stages', 'notes', 'read', 'reviews', 'dossierNotes']) {
+        for (const k of ['done', 'stages', 'gates', 'notes', 'read', 'reviews', 'dossierNotes']) {
           if (parsed[k] && typeof parsed[k] === 'object') data[k] = parsed[k];
         }
         if (Array.isArray(parsed.customDossiers)) data.customDossiers = parsed.customDossiers;
@@ -898,6 +1102,47 @@ main.addEventListener('click', event => {
     data.customDossiers = data.customDossiers.filter(x => x.id !== id);
     save();
     location.hash = '#frontier';
+    return;
+  }
+
+  const gateBtn = event.target.closest('[data-gate]');
+  if (gateBtn) {
+    const gid = gateBtn.dataset.gate;
+    data.gates = data.gates || {};
+    data.gates[gid] = !data.gates[gid];
+    save();
+    const y = window.scrollY;
+    render(false);
+    window.scrollTo(0, y);
+    return;
+  }
+
+  const copyRevBtn = event.target.closest('[data-copy-reviewer]');
+  if (copyRevBtn && typeof EXTERNAL_REVIEWER_PROMPT !== 'undefined') {
+    const finish = () => {
+      const orig = copyRevBtn.textContent;
+      copyRevBtn.textContent = 'Copied Reviewer #2 Prompt ✓';
+      setTimeout(() => { copyRevBtn.textContent = orig; }, 2200);
+      const st = document.querySelector('#status');
+      if (st) st.textContent = 'Reviewer #2 prompt copied to clipboard';
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(EXTERNAL_REVIEWER_PROMPT).then(finish).catch(finish);
+    } else {
+      finish();
+    }
+    return;
+  }
+
+  if (event.target.closest('#export-md')) {
+    const md = buildResearchNotebookMarkdown();
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `lmse-research-notebook-${new Date().toISOString().slice(0, 10)}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
     return;
   }
 
