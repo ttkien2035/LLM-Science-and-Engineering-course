@@ -31,6 +31,8 @@
   const ready = typeof SESSIONS !== 'undefined' && typeof WEEKS !== 'undefined'
     && typeof PAPERS !== 'undefined' && typeof FRONTIER_DOSSIERS !== 'undefined'
     && typeof learningPath === 'function'
+    && typeof SESSION_DEEP !== 'undefined' && typeof DEEP_RESOURCES !== 'undefined'
+    && SESSIONS.every(session => SESSION_DEEP[session.id])
     && WEEKS.every(week => week.sessions.every(id => SESSIONS.some(s => s.id === id)));
   if (!ready) return recover();
 

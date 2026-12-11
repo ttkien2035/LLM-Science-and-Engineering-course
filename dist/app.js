@@ -43,6 +43,7 @@ let data = {
   reviews: {},
   dossierNotes: {},
   customDossiers: [],
+  depthMode: 'deep',
   last: 1
 };
 let failed = false;
@@ -58,6 +59,7 @@ for (const k of ['done', 'stages', 'notes', 'read', 'reviews', 'dossierNotes']) 
   if (!data[k] || typeof data[k] !== 'object' || Array.isArray(data[k])) data[k] = {};
 }
 if (!Array.isArray(data.customDossiers)) data.customDossiers = [];
+if (data.depthMode !== 'compact') data.depthMode = 'deep';
 
 function save() {
   try {
@@ -446,6 +448,14 @@ function filterPapers() {
 function paperView(p) {
   const rev = data.reviews[p.id] || {};
   const reviewed = !!data.read[p.id];
+  const guides = [];
+  if (typeof SESSION_DEEP !== 'undefined') {
+    for (const s of lessons) {
+      const d = SESSION_DEEP[s.id];
+      const g = d && d.stage3 && d.stage3.paperGuides && d.stage3.paperGuides[p.id];
+      if (g) guides.push({ sid: s.id, title: s.title, guide: g });
+    }
+  }
   return `<a class="back textlink" href="#research">Research &amp; Critique</a>
     <div class="pagehead">
       <span class="label">${esc(p.tier)} · Week ${p.week} · Session ${label(p.session)} · ${esc(p.venue)} ${p.year}</span>
@@ -459,6 +469,8 @@ function paperView(p) {
         <a class="btn primary" target="_blank" rel="noopener noreferrer" href="${esc(p.url)}">Read Original Paper ${ico('ext')}</a>
         ${btn('lesson/' + p.session, 'Open Session ' + label(p.session))}
       </div>
+
+      ${guides.length ? `<h2>Section-by-Section Reading Map</h2>${guides.map(item => `<div class="callout accent"><strong>Session ${label(item.sid)} · ${esc(item.title)}</strong><p>${esc(item.guide)}</p></div>`).join('')}` : ''}
 
       <h2>Adversarial Reading Prompt</h2>
       <div class="callout neutral"><p>${esc(p.readingQuestion)}</p></div>
@@ -500,13 +512,54 @@ function paperView(p) {
 }
 
 function libraryView() {
-  const kinds = ['All types', 'Course', 'Assignment', 'Tech Report', 'Docs'];
-  return page('University & Technical Resource Library', 'All primary courses, assignments, technical reports, and system documentation anchored across the 20-week studio.') +
+  const kinds = ['All types', 'Slide PDF', 'Video', 'Monograph', 'Codebase', 'Assignment', 'Course', 'Tech Report', 'Docs'];
+  return page('Curated Deep-Dive Resource Library', 'Direct university slide PDFs, CS336 lecture videos, systems monographs (JAX Scaling Book, HF Ultra-Scale Playbook, Anthropic Circuits), assignments, and production open-source repositories attached across all 40 sessions.') +
     `<div class="filters">
-      <input id="query" type="search" aria-label="Search resources" placeholder="Search Stanford CS336, PKU, Tsinghua, MIT, DeepSeek, Triton…">
+      <input id="query" type="search" aria-label="Search resources" placeholder="Search PKU slides, Stanford CS336, JAX Scaling Book, FlashAttention, verl, DeltaNet…">
       <select id="kind" aria-label="Resource type">${kinds.map(x => `<option>${x}</option>`).join('')}</select>
     </div>
     <div class="resources" id="matches"></div>`;
+}
+
+function collectAllCatalogResources() {
+  const merged = new Map();
+  const addEntry = (key, val) => {
+    if (!val || !val.url) return;
+    if (!merged.has(val.url)) {
+      merged.set(val.url, { keys: [key], name: val.name, url: val.url, kind: val.kind, usedIn: new Set() });
+    } else {
+      merged.get(val.url).keys.push(key);
+    }
+  };
+  if (typeof DEEP_RESOURCES !== 'undefined') {
+    for (const [k, v] of Object.entries(DEEP_RESOURCES)) addEntry(k, v);
+  }
+  for (const [k, v] of Object.entries(UNIVERSITY)) addEntry(k, v);
+
+  const keyToEntry = new Map();
+  for (const entry of merged.values()) {
+    for (const k of entry.keys) keyToEntry.set(k, entry);
+  }
+
+  for (const l of lessons) {
+    for (const ref of (l.research.sourceRefs || [])) {
+      const e = keyToEntry.get(ref.key);
+      if (e) e.usedIn.add(l.id);
+    }
+    const deep = typeof SESSION_DEEP !== 'undefined' ? SESSION_DEEP[l.id] : null;
+    if (deep) {
+      for (let st = 1; st <= 7; st++) {
+        const block = deep['stage' + st];
+        if (block && Array.isArray(block.resources)) {
+          for (const item of block.resources) {
+            const e = keyToEntry.get(item.ref);
+            if (e) e.usedIn.add(l.id);
+          }
+        }
+      }
+    }
+  }
+  return [...merged.values()].map(e => ({ ...e, usedIn: [...e.usedIn].sort((a, b) => a - b) }));
 }
 
 function filterLib() {
@@ -517,22 +570,21 @@ function filterLib() {
   const q = qEl.value.toLowerCase();
   const kind = kEl.value;
 
-  const entries = Object.entries(UNIVERSITY).map(([key, val]) => {
-    const usedIn = lessons.filter(l => (l.research.sourceRefs || []).some(r => r.key === key)).map(l => l.id);
-    return { key, ...val, usedIn };
-  });
-
-  const hits = entries.filter(r => (kind === 'All types' || r.kind === kind) && r.name.toLowerCase().includes(q));
-  out.innerHTML = hits.map(r => `
+  const entries = collectAllCatalogResources();
+  const hits = entries.filter(r => (kind === 'All types' || r.kind === kind) && (r.name.toLowerCase().includes(q) || r.kind.toLowerCase().includes(q)));
+  out.innerHTML = hits.map(r => {
+    const sessStr = r.usedIn.length ? 'Used in S' + r.usedIn.slice(0, 8).map(label).join(', S') + (r.usedIn.length > 8 ? ` (+${r.usedIn.length - 8} more)` : '') : 'Reference';
+    return `
     <a class="resource" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">
-      <span class="mini-ico">${ico('file')}</span>
+      <span class="mini-ico">${ico(r.kind === 'Video' ? 'play' : 'file')}</span>
       <div>
+        <span class="kind-badge kind-${kindSlug(r.kind)}" style="margin-left:0;margin-bottom:4px">${esc(r.kind)}</span>
         <b>${esc(r.name)}</b>
-        <small>${esc(r.kind)} · ${r.usedIn.length ? 'Used in S' + r.usedIn.map(label).join(', S') : 'Reference'} · ${esc(new URL(r.url).hostname.replace(/^www\./, ''))}</small>
+        <small>${esc(sessStr)} · ${esc(new URL(r.url).hostname.replace(/^www\./, ''))}</small>
       </div>
       <span class="end">${ico('ext')}</span>
-    </a>
-  `).join('') || '<p class="empty">No resources match this search.</p>';
+    </a>`;
+  }).join('') || '<p class="empty">No resources match this search.</p>';
 }
 
 function progressView() {
@@ -756,6 +808,16 @@ main.addEventListener('submit', e => {
 });
 
 main.addEventListener('click', event => {
+  const depthBtn = event.target.closest('[data-depth]');
+  if (depthBtn) {
+    data.depthMode = depthBtn.dataset.depth === 'compact' ? 'compact' : 'deep';
+    save();
+    const y = window.scrollY;
+    render(false);
+    window.scrollTo(0, y);
+    return;
+  }
+
   const stageBtn = event.target.closest('[data-stage]');
   if (stageBtn) {
     const [sid, stNum] = stageBtn.dataset.stage.split(':');
